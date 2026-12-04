@@ -1,0 +1,113 @@
+diff --git a/config.sub b/config.sub
+--- a/config.sub
++++ b/config.sub
+@@ -276,6 +276,7 @@
+ 	| pdp10 | pdp11 | pj | pjl \
+ 	| powerpc | powerpc64 | powerpc64le | powerpcle | ppcbe \
+ 	| pyramid \
++	| rasc \
+ 	| score \
+ 	| sh | sh[1234] | sh[24]a | sh[23]e | sh[34]eb | sheb | shbe | shle | sh[1234]le | sh3ele \
+ 	| sh64 | sh64le \
+@@ -357,6 +358,7 @@
+ 	| pdp10-* | pdp11-* | pj-* | pjl-* | pn-* | power-* \
+ 	| powerpc-* | powerpc64-* | powerpc64le-* | powerpcle-* | ppcbe-* \
+ 	| pyramid-* \
++	| rasc-* \
+ 	| romp-* | rs6000-* \
+ 	| sh-* | sh[1234]-* | sh[24]a-* | sh[23]e-* | sh[34]eb-* | sheb-* | shbe-* \
+ 	| shle-* | sh[1234]le-* | sh3ele-* | sh64-* | sh64le-* \
+diff --git a/configure b/configure
+--- a/configure
++++ b/configure
+@@ -1579,6 +1579,9 @@
+     ;;
+   mips*-*-*)
+     noconfigdirs="$noconfigdirs gprof ${libgcj}"
++    ;;
++  rasc*-*-*)
++    noconfigdirs="$noconfigdirs target-libssp ${libgcj}"
+     ;;
+   romp-*-*)
+     noconfigdirs="$noconfigdirs bfd binutils ld gas opcodes target-libgloss ${libgcj}"
+diff --git a/configure.in b/configure.in
+--- a/configure.in
++++ b/configure.in
+@@ -739,6 +739,9 @@
+     ;;
+   mips*-*-*)
+     noconfigdirs="$noconfigdirs gprof ${libgcj}"
++    ;;
++  rasc*-*-*)
++    noconfigdirs="$noconfigdirs target-libssp ${libgcj}"
+     ;;
+   romp-*-*)
+     noconfigdirs="$noconfigdirs bfd binutils ld gas opcodes target-libgloss ${libgcj}"
+diff --git a/gcc/config.gcc b/gcc/config.gcc
+--- a/gcc/config.gcc
++++ b/gcc/config.gcc
+@@ -1905,6 +1905,10 @@
+ 	tmake_file="rs6000/t-fprules rs6000/t-fprules-fpbit rs6000/t-ppcgas rs6000/t-ppccomm"
+ 	extra_options="${extra_options} rs6000/sysv4.opt"
+ 	;;
++rasc-*-elf*)
++	tm_file="${tm_file} dbxelf.h elfos.h rasc/elf.h"
++	tmake_file="rasc/t-rasc rasc/t-elf"
++	;;
+ rs6000-ibm-aix4.[12]* | powerpc-ibm-aix4.[12]*)
+ 	tm_file="${tm_file} rs6000/aix.h rs6000/aix41.h rs6000/xcoff.h"
+ 	tmake_file="rs6000/t-fprules rs6000/t-fprules-fpbit rs6000/t-newas"
+diff --git a/gcc/configure b/gcc/configure
+--- a/gcc/configure
++++ b/gcc/configure
+@@ -15610,7 +15610,7 @@
+ case "$target" in
+   i?86*-*-* | mips*-*-* | alpha*-*-* | powerpc*-*-* | sparc*-*-* | m68*-*-* \
+   | x86_64*-*-* | hppa*-*-* | arm*-*-* | strongarm*-*-* | xscale*-*-* \
+-  | xstormy16*-*-* | cris-*-* | xtensa-*-* | bfin-*-* | score*-*-*)
++  | xstormy16*-*-* | cris-*-* | xtensa-*-* | bfin-*-* | score*-*-* | rasc-*-*)
+     insn="nop"
+     ;;
+   ia64*-*-* | s390*-*-*)
+diff --git a/gcc/configure.ac b/gcc/configure.ac
+--- a/gcc/configure.ac
++++ b/gcc/configure.ac
+@@ -2971,7 +2971,7 @@
+ case "$target" in
+   i?86*-*-* | mips*-*-* | alpha*-*-* | powerpc*-*-* | sparc*-*-* | m68*-*-* \
+   | x86_64*-*-* | hppa*-*-* | arm*-*-* | strongarm*-*-* | xscale*-*-* \
+-  | xstormy16*-*-* | cris-*-* | xtensa-*-* | bfin-*-* | score*-*-*)
++  | xstormy16*-*-* | cris-*-* | xtensa-*-* | bfin-*-* | score*-*-* | rasc-*-*)
+     insn="nop"
+     ;;
+   ia64*-*-* | s390*-*-*)
+diff --git a/gcc/doc/md.texi b/gcc/doc/md.texi
+--- a/gcc/doc/md.texi
++++ b/gcc/doc/md.texi
+@@ -2523,6 +2523,26 @@
+ 
+ @item P
+ Constants in the range @minus{}8 to 2
++
++@end table
++
++@item RASC---@file{config/rasc/constraints.md}
++@table @code
++@item a
++Registers @code{r0}-@code{r14}
++
++@item b
++Registers @code{r0}-@code{r13}
++
++@item I
++Integer operand that need fewer number of bytes when represented in
++negated form
++
++@item J
++Integer constant 1.
++
++@item K
++Integer constant 2.
+ 
+ @end table
+ 

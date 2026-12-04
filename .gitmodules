@@ -1,0 +1,21 @@
+[submodule "gcc"]
+	path = gcc
+	url = https://github.com/gcc-mirror/gcc.git
+	branch = releases/gcc-16
+	shallow = true
+[submodule "binutils"]
+	path = binutils
+	url = https://sourceware.org/git/binutils-gdb.git
+	shallow = true
+[submodule "legacy/original-rasc-devkit"]
+	path = legacy/original-rasc-devkit
+	url = https://github.com/ARM-software/rasc-devkit.git
+	shallow = true
+[submodule "legacy/gcc"]
+	path = legacy/gcc
+	url = https://github.com/gcc-mirror/gcc.git
+	shallow = true
+[submodule "legacy/binutils"]
+	path = legacy/binutils
+	url = https://sourceware.org/git/binutils-gdb.git
+	shallow = true

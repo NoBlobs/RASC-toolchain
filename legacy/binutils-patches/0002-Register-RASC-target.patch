@@ -1,0 +1,961 @@
+diff --git a/bfd/Makefile.am b/bfd/Makefile.am
+--- a/bfd/Makefile.am
++++ b/bfd/Makefile.am
+@@ -104,6 +104,7 @@
+ 	cpu-pdp11.lo \
+ 	cpu-pj.lo \
+ 	cpu-powerpc.lo \
++	cpu-rasc.lo \
+ 	cpu-rs6000.lo \
+ 	cpu-s390.lo \
+ 	cpu-score.lo \
+@@ -170,6 +171,7 @@
+ 	cpu-pdp11.c \
+ 	cpu-pj.c \
+ 	cpu-powerpc.c \
++	cpu-rasc.c \
+ 	cpu-rs6000.c \
+ 	cpu-s390.c \
+ 	cpu-score.c \
+@@ -281,6 +283,7 @@
+ 	elf32-or32.lo \
+ 	elf32-pj.lo \
+ 	elf32-ppc.lo \
++	elf32-rasc.lo \
+ 	elf32-s390.lo \
+ 	elf32-score.lo \
+ 	elf32-sh.lo \
+@@ -460,6 +463,7 @@
+ 	elf32-or32.c \
+ 	elf32-pj.c \
+ 	elf32-ppc.c \
++	elf32-rasc.c \
+ 	elf32-sh64.c \
+ 	elf32-sh64-com.c \
+ 	elf32-s390.c \
+@@ -1108,6 +1112,7 @@
+ cpu-powerpc.lo: cpu-powerpc.c $(INCDIR)/filenames.h \
+   $(INCDIR)/hashtab.h
+ cpu-rs6000.lo: cpu-rs6000.c $(INCDIR)/filenames.h $(INCDIR)/hashtab.h
++cpu-rasc.lo: cpu-rasc.c $(INCDIR)/filenames.h $(INCDIR)/hashtab.h
+ cpu-s390.lo: cpu-s390.c $(INCDIR)/filenames.h $(INCDIR)/hashtab.h
+ cpu-score.lo: cpu-score.c $(INCDIR)/filenames.h $(INCDIR)/hashtab.h
+ cpu-sh.lo: cpu-sh.c $(INCDIR)/filenames.h $(INCDIR)/hashtab.h \
+@@ -1487,6 +1492,10 @@
+   $(INCDIR)/elf/internal.h $(INCDIR)/elf/external.h $(INCDIR)/elf/ppc.h \
+   $(INCDIR)/elf/reloc-macros.h elf32-ppc.h elf-vxworks.h \
+   elf32-target.h
++elf32-rasc.lo: elf32-rasc.c $(INCDIR)/filenames.h $(INCDIR)/bfdlink.h \
++  $(INCDIR)/hashtab.h elf-bfd.h $(INCDIR)/elf/common.h \
++  $(INCDIR)/elf/internal.h $(INCDIR)/elf/external.h $(INCDIR)/elf/rasc.h \
++  $(INCDIR)/elf/reloc-macros.h elf32-target.h
+ elf32-sh64.lo: elf32-sh64.c $(INCDIR)/filenames.h elf-bfd.h \
+   $(INCDIR)/elf/common.h $(INCDIR)/elf/internal.h $(INCDIR)/elf/external.h \
+   $(INCDIR)/bfdlink.h $(srcdir)/../opcodes/sh64-opc.h \
+diff --git a/bfd/Makefile.in b/bfd/Makefile.in
+--- a/bfd/Makefile.in
++++ b/bfd/Makefile.in
+@@ -91,10 +91,10 @@
+ depcomp =
+ am__depfiles_maybe =
+ COMPILE = $(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) \
+-	$(CPPFLAGS) $(AM_CFLAGS) $(CFLAGS)
++	$(CPPFLAGS) $(AM_CFLAGS) $(CFLAGS) -Wno-error -Wno-unused
+ LTCOMPILE = $(LIBTOOL) --tag=CC --mode=compile $(CC) $(DEFS) \
+ 	$(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) \
+-	$(AM_CFLAGS) $(CFLAGS)
++	$(AM_CFLAGS) $(CFLAGS) -Wno-error -Wno-unused
+ CCLD = $(CC)
+ LINK = $(LIBTOOL) --tag=CC --mode=link $(CCLD) $(AM_CFLAGS) $(CFLAGS) \
+ 	$(AM_LDFLAGS) $(LDFLAGS) -o $@
+@@ -353,6 +353,7 @@
+ 	cpu-pdp11.lo \
+ 	cpu-pj.lo \
+ 	cpu-powerpc.lo \
++	cpu-rasc.lo \
+ 	cpu-rs6000.lo \
+ 	cpu-s390.lo \
+ 	cpu-score.lo \
+@@ -419,6 +420,7 @@
+ 	cpu-pdp11.c \
+ 	cpu-pj.c \
+ 	cpu-powerpc.c \
++	cpu-rasc.c \
+ 	cpu-rs6000.c \
+ 	cpu-s390.c \
+ 	cpu-score.c \
+@@ -531,6 +533,7 @@
+ 	elf32-or32.lo \
+ 	elf32-pj.lo \
+ 	elf32-ppc.lo \
++	elf32-rasc.lo \
+ 	elf32-s390.lo \
+ 	elf32-score.lo \
+ 	elf32-sh.lo \
+@@ -710,6 +713,7 @@
+ 	elf32-or32.c \
+ 	elf32-pj.c \
+ 	elf32-ppc.c \
++	elf32-rasc.c \
+ 	elf32-sh64.c \
+ 	elf32-sh64-com.c \
+ 	elf32-s390.c \
+@@ -1688,6 +1692,7 @@
+ cpu-powerpc.lo: cpu-powerpc.c $(INCDIR)/filenames.h \
+   $(INCDIR)/hashtab.h
+ cpu-rs6000.lo: cpu-rs6000.c $(INCDIR)/filenames.h $(INCDIR)/hashtab.h
++cpu-rasc.lo: cpu-rasc.c $(INCDIR)/filenames.h $(INCDIR)/hashtab.h
+ cpu-s390.lo: cpu-s390.c $(INCDIR)/filenames.h $(INCDIR)/hashtab.h
+ cpu-score.lo: cpu-score.c $(INCDIR)/filenames.h $(INCDIR)/hashtab.h
+ cpu-sh.lo: cpu-sh.c $(INCDIR)/filenames.h $(INCDIR)/hashtab.h \
+@@ -2067,6 +2072,10 @@
+   $(INCDIR)/elf/internal.h $(INCDIR)/elf/external.h $(INCDIR)/elf/ppc.h \
+   $(INCDIR)/elf/reloc-macros.h elf32-ppc.h elf-vxworks.h \
+   elf32-target.h
++elf32-rasc.lo: elf32-rasc.c $(INCDIR)/filenames.h $(INCDIR)/bfdlink.h \
++  $(INCDIR)/hashtab.h elf-bfd.h $(INCDIR)/elf/common.h \
++  $(INCDIR)/elf/internal.h $(INCDIR)/elf/external.h $(INCDIR)/elf/rasc.h \
++  $(INCDIR)/elf/reloc-macros.h elf32-target.h
+ elf32-sh64.lo: elf32-sh64.c $(INCDIR)/filenames.h elf-bfd.h \
+   $(INCDIR)/elf/common.h $(INCDIR)/elf/internal.h $(INCDIR)/elf/external.h \
+   $(INCDIR)/bfdlink.h $(srcdir)/../opcodes/sh64-opc.h \
+diff --git a/bfd/archures.c b/bfd/archures.c
+--- a/bfd/archures.c
++++ b/bfd/archures.c
+@@ -396,6 +396,7 @@
+ .#define bfd_mach_z80            3 {* With ixl, ixh, iyl, and iyh.  *}
+ .#define bfd_mach_z80full        7 {* All undocumented instructions.  *}
+ .#define bfd_mach_r800           11 {* R800: successor with multiplication.  *}
++.  bfd_arch_rasc,
+ .  bfd_arch_last
+ .  };
+ */
+@@ -481,6 +482,7 @@
+ extern const bfd_arch_info_type bfd_powerpc_archs[];
+ #define bfd_powerpc_arch bfd_powerpc_archs[0]
+ extern const bfd_arch_info_type bfd_rs6000_arch;
++extern const bfd_arch_info_type bfd_rasc_arch;
+ extern const bfd_arch_info_type bfd_s390_arch;
+ extern const bfd_arch_info_type bfd_score_arch;
+ extern const bfd_arch_info_type bfd_sh_arch;
+@@ -550,6 +552,7 @@
+     &bfd_pdp11_arch,
+     &bfd_powerpc_arch,
+     &bfd_rs6000_arch,
++    &bfd_rasc_arch,
+     &bfd_s390_arch,
+     &bfd_score_arch,
+     &bfd_sh_arch,
+diff --git a/bfd/bfd-in2.h b/bfd/bfd-in2.h
+--- a/bfd/bfd-in2.h
++++ b/bfd/bfd-in2.h
+@@ -2067,6 +2067,7 @@
+ #define bfd_mach_z80            3 /* With ixl, ixh, iyl, and iyh.  */
+ #define bfd_mach_z80full        7 /* All undocumented instructions.  */
+ #define bfd_mach_r800           11 /* R800: successor with multiplication.  */
++  bfd_arch_rasc,
+   bfd_arch_last
+   };
+ 
+@@ -2652,6 +2653,32 @@
+ 
+ /* MIPS16 low 16 bits.  */
+   BFD_RELOC_MIPS16_LO16,
++
++/* ARM RASC relocations.  */
++  BFD_RELOC_RASC_IMM16_HIGH12,
++  BFD_RELOC_RASC_IMM16_LOW3_POS5,
++  BFD_RELOC_RASC_IMM16_LOW4_POS4,
++  BFD_RELOC_RASC_IMM16_LOW4_POS8,
++  BFD_RELOC_RASC_IMM16_LOW6_POS6,
++  BFD_RELOC_RASC_IMM16BY2_LOW3_POS5,
++  BFD_RELOC_RASC_IMM16BY2_LOW4_POS4,
++  BFD_RELOC_RASC_IMM16BY4_LOW4_POS4,
++  BFD_RELOC_RASC_IMM16BY4_LOW6_POS6,
++  BFD_RELOC_RASC_PC11BY1,
++  BFD_RELOC_RASC_PC9BY1,
++  BFD_RELOC_RASC_PC7BY1,
++  BFD_RELOC_RASC_PC5BY1,
++  BFD_RELOC_RASC_PC3BY1,
++  BFD_RELOC_RASC_PC11BY2,
++  BFD_RELOC_RASC_PC9BY2,
++  BFD_RELOC_RASC_PC7BY2,
++  BFD_RELOC_RASC_PC5BY2,
++  BFD_RELOC_RASC_PC3BY2,
++  BFD_RELOC_RASC_LPC_24,
++  BFD_RELOC_RASC_LPC_16,
++  BFD_RELOC_RASC_BR_BSR_24,
++  BFD_RELOC_RASC_BR_BSR_16,
++  BFD_RELOC_RASC_RVA,
+ 
+ /* Relocation against a MIPS literal section.  */
+   BFD_RELOC_MIPS_LITERAL,
+diff --git a/bfd/config.bfd b/bfd/config.bfd
+--- a/bfd/config.bfd
++++ b/bfd/config.bfd
+@@ -1138,6 +1138,11 @@
+     targ_selvecs="bfd_powerpcle_pei_vec bfd_powerpc_pei_vec bfd_powerpcle_pe_vec bfd_powerpc_pe_vec"
+     ;;
+ 
++  rasc-*-*)
++    targ_defvec=bfd_elf32_rasc_little_vec
++    targ_selvecs=bfd_elf32_rasc_little_vec
++    ;;
++
+   s390-*-linux*)
+     targ_defvec=bfd_elf32_s390_vec
+     targ64_selvecs=bfd_elf64_s390_vec
+diff --git a/bfd/configure b/bfd/configure
+--- a/bfd/configure
++++ b/bfd/configure
+@@ -19118,6 +19118,7 @@
+     bfd_elf32_powerpc_vec)	tb="$tb elf32-ppc.lo elf-vxworks.lo elf32.lo $elf" ;;
+     bfd_elf32_powerpcle_vec)	tb="$tb elf32-ppc.lo elf-vxworks.lo elf32.lo $elf" ;;
+     bfd_elf32_powerpc_vxworks_vec) tb="$tb elf32-ppc.lo elf-vxworks.lo elf32.lo $elf" ;;
++    bfd_elf32_rasc_little_vec)	tb="$tb elf32-rasc.lo elf32.lo $elf" ;;
+     bfd_elf32_s390_vec)		tb="$tb elf32-s390.lo elf32.lo $elf" ;;
+     bfd_elf32_bigscore_vec)     tb="$tb elf32-score.lo elf32.lo $elf" ;;
+     bfd_elf32_littlescore_vec)  tb="$tb elf32-score.lo elf32.lo $elf" ;;
+diff --git a/bfd/configure.in b/bfd/configure.in
+--- a/bfd/configure.in
++++ b/bfd/configure.in
+@@ -696,6 +696,7 @@
+     bfd_elf32_powerpc_vec)	tb="$tb elf32-ppc.lo elf-vxworks.lo elf32.lo $elf" ;;
+     bfd_elf32_powerpcle_vec)	tb="$tb elf32-ppc.lo elf-vxworks.lo elf32.lo $elf" ;;
+     bfd_elf32_powerpc_vxworks_vec) tb="$tb elf32-ppc.lo elf-vxworks.lo elf32.lo $elf" ;;
++    bfd_elf32_rasc_little_vec)	tb="$tb elf32-rasc.lo elf32.lo $elf" ;;
+     bfd_elf32_s390_vec)		tb="$tb elf32-s390.lo elf32.lo $elf" ;;
+     bfd_elf32_bigscore_vec)     tb="$tb elf32-score.lo elf32.lo $elf" ;;
+     bfd_elf32_littlescore_vec)  tb="$tb elf32-score.lo elf32.lo $elf" ;; 
+diff --git a/bfd/doc/archures.texi b/bfd/doc/archures.texi
+--- a/bfd/doc/archures.texi
++++ b/bfd/doc/archures.texi
+@@ -361,6 +361,7 @@
+ #define bfd_mach_z80            3 /* With ixl, ixh, iyl, and iyh.  */
+ #define bfd_mach_z80full        7 /* All undocumented instructions.  */
+ #define bfd_mach_r800           11 /* R800: successor with multiplication.  */
++  bfd_arch_rasc,
+   bfd_arch_last
+   @};
+ @end example
+diff --git a/bfd/doc/reloc.texi b/bfd/doc/reloc.texi
+--- a/bfd/doc/reloc.texi
++++ b/bfd/doc/reloc.texi
+@@ -816,6 +816,32 @@
+ @end deffn
+ @deffn {} BFD_RELOC_MIPS16_LO16
+ MIPS16 low 16 bits.
++@end deffn
++@deffn {} BFD_RELOC_RASC_IMM16_HIGH12
++@deffnx {} BFD_RELOC_RASC_IMM16_LOW3_POS5
++@deffnx {} BFD_RELOC_RASC_IMM16_LOW4_POS4
++@deffnx {} BFD_RELOC_RASC_IMM16_LOW4_POS8
++@deffnx {} BFD_RELOC_RASC_IMM16_LOW6_POS6
++@deffnx {} BFD_RELOC_RASC_IMM16BY2_LOW3_POS5
++@deffnx {} BFD_RELOC_RASC_IMM16BY2_LOW4_POS4
++@deffnx {} BFD_RELOC_RASC_IMM16BY4_LOW4_POS4
++@deffnx {} BFD_RELOC_RASC_IMM16BY4_LOW6_POS6
++@deffnx {} BFD_RELOC_RASC_PC11BY1
++@deffnx {} BFD_RELOC_RASC_PC9BY1
++@deffnx {} BFD_RELOC_RASC_PC7BY1
++@deffnx {} BFD_RELOC_RASC_PC5BY1
++@deffnx {} BFD_RELOC_RASC_PC3BY1
++@deffnx {} BFD_RELOC_RASC_PC11BY2
++@deffnx {} BFD_RELOC_RASC_PC9BY2
++@deffnx {} BFD_RELOC_RASC_PC7BY2
++@deffnx {} BFD_RELOC_RASC_PC5BY2
++@deffnx {} BFD_RELOC_RASC_PC3BY2
++@deffnx {} BFD_RELOC_RASC_LPC_24
++@deffnx {} BFD_RELOC_RASC_LPC_16
++@deffnx {} BFD_RELOC_RASC_BR_BSR_24
++@deffnx {} BFD_RELOC_RASC_BR_BSR_16
++@deffnx {} BFD_RELOC_RASC_RVA
++ARM RASC relocations.
+ @end deffn
+ @deffn {} BFD_RELOC_MIPS_LITERAL
+ Relocation against a MIPS literal section.
+diff --git a/bfd/libbfd.h b/bfd/libbfd.h
+--- a/bfd/libbfd.h
++++ b/bfd/libbfd.h
+@@ -959,6 +959,30 @@
+   "BFD_RELOC_MIPS16_HI16",
+   "BFD_RELOC_MIPS16_HI16_S",
+   "BFD_RELOC_MIPS16_LO16",
++  "BFD_RELOC_RASC_IMM16_HIGH12",
++  "BFD_RELOC_RASC_IMM16_LOW3_POS5",
++  "BFD_RELOC_RASC_IMM16_LOW4_POS4",
++  "BFD_RELOC_RASC_IMM16_LOW4_POS8",
++  "BFD_RELOC_RASC_IMM16_LOW6_POS6",
++  "BFD_RELOC_RASC_IMM16BY2_LOW3_POS5",
++  "BFD_RELOC_RASC_IMM16BY2_LOW4_POS4",
++  "BFD_RELOC_RASC_IMM16BY4_LOW4_POS4",
++  "BFD_RELOC_RASC_IMM16BY4_LOW6_POS6",
++  "BFD_RELOC_RASC_PC11BY1",
++  "BFD_RELOC_RASC_PC9BY1",
++  "BFD_RELOC_RASC_PC7BY1",
++  "BFD_RELOC_RASC_PC5BY1",
++  "BFD_RELOC_RASC_PC3BY1",
++  "BFD_RELOC_RASC_PC11BY2",
++  "BFD_RELOC_RASC_PC9BY2",
++  "BFD_RELOC_RASC_PC7BY2",
++  "BFD_RELOC_RASC_PC5BY2",
++  "BFD_RELOC_RASC_PC3BY2",
++  "BFD_RELOC_RASC_LPC_24",
++  "BFD_RELOC_RASC_LPC_16",
++  "BFD_RELOC_RASC_BR_BSR_24",
++  "BFD_RELOC_RASC_BR_BSR_16",
++  "BFD_RELOC_RASC_RVA",
+   "BFD_RELOC_MIPS_LITERAL",
+   "BFD_RELOC_MIPS_GOT16",
+   "BFD_RELOC_MIPS_CALL16",
+diff --git a/bfd/po/SRC-POTFILES.in b/bfd/po/SRC-POTFILES.in
+--- a/bfd/po/SRC-POTFILES.in
++++ b/bfd/po/SRC-POTFILES.in
+@@ -107,6 +107,7 @@
+ cpu-pj.c
+ cpu-powerpc.c
+ cpu-rs6000.c
++cpu-rasc.c
+ cpu-s390.c
+ cpu-score.c
+ cpu-sh.c
+@@ -175,6 +176,7 @@
+ elf32-or32.c
+ elf32-pj.c
+ elf32-ppc.c
++elf32-rasc.c
+ elf32-s390.c
+ elf32-score.c
+ elf32-sh64.c
+diff --git a/bfd/reloc.c b/bfd/reloc.c
+--- a/bfd/reloc.c
++++ b/bfd/reloc.c
+@@ -2160,6 +2160,58 @@
+   MIPS16 low 16 bits.
+ 
+ ENUM
++  BFD_RELOC_RASC_IMM16_HIGH12
++ENUMX
++  BFD_RELOC_RASC_IMM16_LOW3_POS5
++ENUMX
++  BFD_RELOC_RASC_IMM16_LOW4_POS4
++ENUMX
++  BFD_RELOC_RASC_IMM16_LOW4_POS8
++ENUMX
++  BFD_RELOC_RASC_IMM16_LOW6_POS6
++ENUMX
++  BFD_RELOC_RASC_IMM16BY2_LOW3_POS5
++ENUMX
++  BFD_RELOC_RASC_IMM16BY2_LOW4_POS4
++ENUMX
++  BFD_RELOC_RASC_IMM16BY4_LOW4_POS4
++ENUMX
++  BFD_RELOC_RASC_IMM16BY4_LOW6_POS6
++ENUMX
++  BFD_RELOC_RASC_PC11BY1
++ENUMX
++  BFD_RELOC_RASC_PC9BY1
++ENUMX
++  BFD_RELOC_RASC_PC7BY1
++ENUMX
++  BFD_RELOC_RASC_PC5BY1
++ENUMX
++  BFD_RELOC_RASC_PC3BY1
++ENUMX
++  BFD_RELOC_RASC_PC11BY2
++ENUMX
++  BFD_RELOC_RASC_PC9BY2
++ENUMX
++  BFD_RELOC_RASC_PC7BY2
++ENUMX
++  BFD_RELOC_RASC_PC5BY2
++ENUMX
++  BFD_RELOC_RASC_PC3BY2
++ENUMX
++  BFD_RELOC_RASC_LPC_24
++ENUMX
++  BFD_RELOC_RASC_LPC_16
++ENUMX
++  BFD_RELOC_RASC_BR_BSR_24
++ENUMX
++  BFD_RELOC_RASC_BR_BSR_16
++ENUMX
++  BFD_RELOC_RASC_RVA
++ENUMDOC
++  ARM RASC relocations.
++
++
++ENUM
+   BFD_RELOC_MIPS_LITERAL
+ ENUMDOC
+   Relocation against a MIPS literal section.
+diff --git a/bfd/targets.c b/bfd/targets.c
+--- a/bfd/targets.c
++++ b/bfd/targets.c
+@@ -633,6 +633,7 @@
+ extern const bfd_target bfd_elf32_powerpc_vec;
+ extern const bfd_target bfd_elf32_powerpcle_vec;
+ extern const bfd_target bfd_elf32_powerpc_vxworks_vec;
++extern const bfd_target bfd_elf32_rasc_little_vec;
+ extern const bfd_target bfd_elf32_s390_vec;
+ extern const bfd_target bfd_elf32_bigscore_vec;
+ extern const bfd_target bfd_elf32_littlescore_vec;
+@@ -963,6 +964,7 @@
+ 	&bfd_elf32_powerpc_vec,
+ 	&bfd_elf32_powerpc_vxworks_vec,
+ 	&bfd_elf32_powerpcle_vec,
++    &bfd_elf32_rasc_little_vec,
+ 	&bfd_elf32_s390_vec,
+ 	&bfd_elf32_bigscore_vec,
+ 	&bfd_elf32_littlescore_vec, 
+diff --git a/binutils/Makefile.am b/binutils/Makefile.am
+--- a/binutils/Makefile.am
++++ b/binutils/Makefile.am
+@@ -588,7 +588,8 @@
+   $(INCDIR)/elf/mep.h $(INCDIR)/elf/mips.h $(INCDIR)/elf/mmix.h \
+   $(INCDIR)/elf/mn10200.h $(INCDIR)/elf/mn10300.h $(INCDIR)/elf/mt.h \
+   $(INCDIR)/elf/msp430.h $(INCDIR)/elf/or32.h $(INCDIR)/elf/pj.h \
+-  $(INCDIR)/elf/ppc.h $(INCDIR)/elf/ppc64.h $(INCDIR)/elf/s390.h \
++  $(INCDIR)/elf/ppc.h $(INCDIR)/elf/ppc64.h $(INCDIR)/elf/rasc.h \
++  $(INCDIR)/elf/s390.h \
+   $(INCDIR)/elf/score.h $(INCDIR)/elf/sh.h $(INCDIR)/elf/sparc.h \
+   $(INCDIR)/elf/spu.h $(INCDIR)/elf/v850.h $(INCDIR)/elf/vax.h \
+   $(INCDIR)/elf/x86-64.h $(INCDIR)/elf/xstormy16.h $(INCDIR)/elf/xtensa.h \
+diff --git a/binutils/Makefile.in b/binutils/Makefile.in
+--- a/binutils/Makefile.in
++++ b/binutils/Makefile.in
+@@ -175,10 +175,10 @@
+ depcomp =
+ am__depfiles_maybe =
+ COMPILE = $(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) \
+-	$(CPPFLAGS) $(AM_CFLAGS) $(CFLAGS)
++	$(CPPFLAGS) $(AM_CFLAGS) $(CFLAGS) -Wno-error -Wno-unused
+ LTCOMPILE = $(LIBTOOL) --tag=CC --mode=compile $(CC) $(DEFS) \
+ 	$(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) \
+-	$(AM_CFLAGS) $(CFLAGS)
++	$(AM_CFLAGS) $(CFLAGS) -Wno-error -Wno-unused
+ CCLD = $(CC)
+ LINK = $(LIBTOOL) --tag=CC --mode=link $(CCLD) $(AM_CFLAGS) $(CFLAGS) \
+ 	$(AM_LDFLAGS) $(LDFLAGS) -o $@
+@@ -1338,7 +1338,8 @@
+   $(INCDIR)/elf/mep.h $(INCDIR)/elf/mips.h $(INCDIR)/elf/mmix.h \
+   $(INCDIR)/elf/mn10200.h $(INCDIR)/elf/mn10300.h $(INCDIR)/elf/mt.h \
+   $(INCDIR)/elf/msp430.h $(INCDIR)/elf/or32.h $(INCDIR)/elf/pj.h \
+-  $(INCDIR)/elf/ppc.h $(INCDIR)/elf/ppc64.h $(INCDIR)/elf/s390.h \
++  $(INCDIR)/elf/ppc.h $(INCDIR)/elf/ppc64.h $(INCDIR)/elf/rasc.h \
++  $(INCDIR)/elf/s390.h \
+   $(INCDIR)/elf/score.h $(INCDIR)/elf/sh.h $(INCDIR)/elf/sparc.h \
+   $(INCDIR)/elf/spu.h $(INCDIR)/elf/v850.h $(INCDIR)/elf/vax.h \
+   $(INCDIR)/elf/x86-64.h $(INCDIR)/elf/xstormy16.h $(INCDIR)/elf/xtensa.h \
+diff --git a/binutils/readelf.c b/binutils/readelf.c
+--- a/binutils/readelf.c
++++ b/binutils/readelf.c
+@@ -143,6 +143,7 @@
+ #include "elf/pj.h"
+ #include "elf/ppc.h"
+ #include "elf/ppc64.h"
++#include "elf/rasc.h"
+ #include "elf/s390.h"
+ #include "elf/score.h"
+ #include "elf/sh.h"
+@@ -646,6 +647,7 @@
+     case EM_NIOS32:
+     case EM_PPC64:
+     case EM_PPC:
++    case EM_RASC:
+     case EM_S390:
+     case EM_S390_OLD:
+     case EM_SH:
+@@ -1175,6 +1177,10 @@
+ 	case EM_XTENSA:
+ 	  rtype = elf_xtensa_reloc_type (type);
+ 	  break;
++
++    case EM_RASC:
++      rtype = elf_rasc_reloc_type (type);
++      break;
+ 
+ 	case EM_M32C:
+ 	  rtype = elf_m32c_reloc_type (type);
+@@ -1784,6 +1790,7 @@
+     case EM_IQ2000:       	return "Vitesse IQ2000";
+     case EM_XTENSA_OLD:
+     case EM_XTENSA:		return "Tensilica Xtensa Processor";
++    case EM_RASC:		return "ARM embedded processor";
+     case EM_M32C:	        return "Renesas M32c";
+     case EM_MT:                 return "Morpho Techologies MT processor";
+     case EM_BLACKFIN:		return "Analog Devices Blackfin";
+diff --git a/config.sub b/config.sub
+--- a/config.sub
++++ b/config.sub
+@@ -276,6 +276,7 @@
+ 	| pdp10 | pdp11 | pj | pjl \
+ 	| powerpc | powerpc64 | powerpc64le | powerpcle | ppcbe \
+ 	| pyramid \
++	| rasc \
+ 	| score \
+ 	| sh | sh[1234] | sh[24]a | sh[23]e | sh[34]eb | sheb | shbe | shle | sh[1234]le | sh3ele \
+ 	| sh64 | sh64le \
+@@ -357,6 +358,7 @@
+ 	| pdp10-* | pdp11-* | pj-* | pjl-* | pn-* | power-* \
+ 	| powerpc-* | powerpc64-* | powerpc64le-* | powerpcle-* | ppcbe-* \
+ 	| pyramid-* \
++	| rasc-* \
+ 	| romp-* | rs6000-* \
+ 	| sh-* | sh[1234]-* | sh[24]a-* | sh[23]e-* | sh[34]eb-* | sheb-* | shbe-* \
+ 	| shle-* | sh[1234]le-* | sh3ele-* | sh64-* | sh64le-* \
+diff --git a/gas/Makefile.am b/gas/Makefile.am
+--- a/gas/Makefile.am
++++ b/gas/Makefile.am
+@@ -83,6 +83,7 @@
+ 	pdp11 \
+ 	pj \
+ 	ppc \
++	rasc \
+ 	s390 \
+ 	score \
+ 	sh \
+@@ -275,6 +276,7 @@
+ 	config/tc-pdp11.c \
+ 	config/tc-pj.c \
+ 	config/tc-ppc.c \
++	config/tc-rasc.c \
+ 	config/tc-s390.c \
+ 	config/tc-score.c \
+ 	config/tc-sh.c \
+@@ -330,6 +332,7 @@
+ 	config/tc-pdp11.h \
+ 	config/tc-pj.h \
+ 	config/tc-ppc.h \
++	config/tc-rasc.h \
+ 	config/tc-s390.h \
+ 	config/tc-score.h \
+ 	config/tc-sh.h \
+@@ -592,6 +595,8 @@
+ e-criself.o: $(srcdir)/config/e-criself.c
+ 	$(COMPILE) -c $(srcdir)/config/e-criself.c
+ 
++rasc-opc.o: $(srcdir)/../opcodes/rasc-opc.c
++	$(COMPILE) -c $(srcdir)/../opcodes/rasc-opc.c -o rasc-opc.o
+ xtensa-relax.o: $(srcdir)/config/xtensa-relax.c
+ 	$(COMPILE) -c $(srcdir)/config/xtensa-relax.c
+ 
+@@ -1329,6 +1334,11 @@
+   $(INCDIR)/safe-ctype.h subsegs.h $(INCDIR)/obstack.h \
+   dw2gencfi.h $(INCDIR)/elf/dwarf2.h $(INCDIR)/opcode/ppc.h \
+   $(INCDIR)/elf/ppc.h $(INCDIR)/elf/reloc-macros.h dwarf2dbg.h
++DEPTC_rasc_elf = $(INCDIR)/symcat.h $(srcdir)/config/obj-elf.h \
++  $(BFDDIR)/elf-bfd.h $(INCDIR)/elf/common.h $(INCDIR)/elf/internal.h \
++  $(INCDIR)/elf/external.h $(INCDIR)/bfdlink.h $(srcdir)/config/tc-rasc.h \
++  subsegs.h $(INCDIR)/obstack.h $(srcdir)/../opcodes/rasc-opc.h \
++  $(INCDIR)/safe-ctype.h $(INCDIR)/elf/rasc.h $(INCDIR)/elf/reloc-macros.h
+ DEPTC_s390_elf = $(srcdir)/config/obj-elf.h $(BFDDIR)/elf-bfd.h \
+   $(INCDIR)/elf/common.h $(INCDIR)/elf/internal.h $(INCDIR)/elf/external.h \
+   $(INCDIR)/bfdlink.h $(srcdir)/config/tc-s390.h dwarf2dbg.h \
+@@ -1720,6 +1730,11 @@
+   $(INCDIR)/safe-ctype.h subsegs.h $(INCDIR)/obstack.h \
+   $(INCDIR)/obstack.h struc-symbol.h dwarf2dbg.h $(INCDIR)/elf/ppc.h \
+   $(INCDIR)/elf/reloc-macros.h $(INCDIR)/aout/aout64.h
++DEPOBJ_rasc_elf = $(INCDIR)/symcat.h $(srcdir)/config/obj-elf.h \
++  $(BFDDIR)/elf-bfd.h $(INCDIR)/elf/common.h $(INCDIR)/elf/internal.h \
++  $(INCDIR)/elf/external.h $(INCDIR)/bfdlink.h $(srcdir)/config/tc-rasc.h \
++  $(INCDIR)/safe-ctype.h subsegs.h $(INCDIR)/obstack.h \
++  struc-symbol.h dwarf2dbg.h $(INCDIR)/aout/aout64.h
+ DEPOBJ_s390_elf = $(srcdir)/config/obj-elf.h $(BFDDIR)/elf-bfd.h \
+   $(INCDIR)/elf/common.h $(INCDIR)/elf/internal.h $(INCDIR)/elf/external.h \
+   $(INCDIR)/bfdlink.h $(srcdir)/config/tc-s390.h dwarf2dbg.h \
+@@ -2049,6 +2064,9 @@
+   $(INCDIR)/bfdlink.h $(srcdir)/config/tc-ppc.h dwarf2dbg.h \
+   $(srcdir)/config/obj-coff.h $(INCDIR)/coff/internal.h \
+   $(INCDIR)/coff/rs6000.h $(BFDDIR)/libcoff.h
++DEP_rasc_elf = $(srcdir)/config/obj-elf.h $(INCDIR)/symcat.h \
++  $(BFDDIR)/elf-bfd.h $(INCDIR)/elf/common.h $(INCDIR)/elf/internal.h \
++  $(INCDIR)/elf/external.h $(INCDIR)/bfdlink.h $(srcdir)/config/tc-rasc.h
+ DEP_s390_elf = $(srcdir)/config/obj-elf.h $(BFDDIR)/elf-bfd.h \
+   $(INCDIR)/elf/common.h $(INCDIR)/elf/internal.h $(INCDIR)/elf/external.h \
+   $(INCDIR)/bfdlink.h $(srcdir)/config/tc-s390.h dwarf2dbg.h \
+diff --git a/gas/Makefile.in b/gas/Makefile.in
+--- a/gas/Makefile.in
++++ b/gas/Makefile.in
+@@ -94,10 +94,10 @@
+ depcomp =
+ am__depfiles_maybe =
+ COMPILE = $(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) \
+-	$(CPPFLAGS) $(AM_CFLAGS) $(CFLAGS)
++	$(CPPFLAGS) $(AM_CFLAGS) $(CFLAGS) -Wno-error -Wno-unused
+ LTCOMPILE = $(LIBTOOL) --tag=CC --mode=compile $(CC) $(DEFS) \
+ 	$(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) \
+-	$(AM_CFLAGS) $(CFLAGS)
++	$(AM_CFLAGS) $(CFLAGS) -Wno-error -Wno-unused
+ CCLD = $(CC)
+ LINK = $(LIBTOOL) --tag=CC --mode=link $(CCLD) $(AM_CFLAGS) $(CFLAGS) \
+ 	$(AM_LDFLAGS) $(LDFLAGS) -o $@
+@@ -328,6 +328,7 @@
+ 	pdp11 \
+ 	pj \
+ 	ppc \
++	rasc \
+ 	s390 \
+ 	score \
+ 	sh \
+@@ -518,6 +519,7 @@
+ 	config/tc-pdp11.c \
+ 	config/tc-pj.c \
+ 	config/tc-ppc.c \
++	config/tc-rasc.c \
+ 	config/tc-s390.c \
+ 	config/tc-score.c \
+ 	config/tc-sh.c \
+@@ -573,6 +575,7 @@
+ 	config/tc-pdp11.h \
+ 	config/tc-pj.h \
+ 	config/tc-ppc.h \
++	config/tc-rasc.h \
+ 	config/tc-s390.h \
+ 	config/tc-score.h \
+ 	config/tc-sh.h \
+@@ -1148,6 +1151,12 @@
+   dw2gencfi.h $(INCDIR)/elf/dwarf2.h $(INCDIR)/opcode/ppc.h \
+   $(INCDIR)/elf/ppc.h $(INCDIR)/elf/reloc-macros.h dwarf2dbg.h
+ 
++DEPTC_rasc_elf = $(INCDIR)/symcat.h $(srcdir)/config/obj-elf.h \
++  $(BFDDIR)/elf-bfd.h $(INCDIR)/elf/common.h $(INCDIR)/elf/internal.h \
++  $(INCDIR)/elf/external.h $(INCDIR)/bfdlink.h $(srcdir)/config/tc-rasc.h \
++  subsegs.h $(INCDIR)/obstack.h $(srcdir)/../opcodes/rasc-opc.h \
++  $(INCDIR)/safe-ctype.h $(INCDIR)/elf/rasc.h $(INCDIR)/elf/reloc-macros.h
++
+ DEPTC_s390_elf = $(srcdir)/config/obj-elf.h $(BFDDIR)/elf-bfd.h \
+   $(INCDIR)/elf/common.h $(INCDIR)/elf/internal.h $(INCDIR)/elf/external.h \
+   $(INCDIR)/bfdlink.h $(srcdir)/config/tc-s390.h dwarf2dbg.h \
+@@ -1619,6 +1628,12 @@
+   $(INCDIR)/obstack.h struc-symbol.h dwarf2dbg.h $(INCDIR)/elf/ppc.h \
+   $(INCDIR)/elf/reloc-macros.h $(INCDIR)/aout/aout64.h
+ 
++DEPOBJ_rasc_elf = $(INCDIR)/symcat.h $(srcdir)/config/obj-elf.h \
++  $(BFDDIR)/elf-bfd.h $(INCDIR)/elf/common.h $(INCDIR)/elf/internal.h \
++  $(INCDIR)/elf/external.h $(INCDIR)/bfdlink.h $(srcdir)/config/tc-rasc.h \
++  $(INCDIR)/safe-ctype.h subsegs.h $(INCDIR)/obstack.h \
++  struc-symbol.h dwarf2dbg.h $(INCDIR)/aout/aout64.h
++
+ DEPOBJ_s390_elf = $(srcdir)/config/obj-elf.h $(BFDDIR)/elf-bfd.h \
+   $(INCDIR)/elf/common.h $(INCDIR)/elf/internal.h $(INCDIR)/elf/external.h \
+   $(INCDIR)/bfdlink.h $(srcdir)/config/tc-s390.h dwarf2dbg.h \
+@@ -2027,6 +2042,10 @@
+   $(INCDIR)/bfdlink.h $(srcdir)/config/tc-ppc.h dwarf2dbg.h \
+   $(srcdir)/config/obj-coff.h $(INCDIR)/coff/internal.h \
+   $(INCDIR)/coff/rs6000.h $(BFDDIR)/libcoff.h
++
++DEP_rasc_elf = $(srcdir)/config/obj-elf.h $(INCDIR)/symcat.h \
++  $(BFDDIR)/elf-bfd.h $(INCDIR)/elf/common.h $(INCDIR)/elf/internal.h \
++  $(INCDIR)/elf/external.h $(INCDIR)/bfdlink.h $(srcdir)/config/tc-rasc.h
+ 
+ DEP_s390_elf = $(srcdir)/config/obj-elf.h $(BFDDIR)/elf-bfd.h \
+   $(INCDIR)/elf/common.h $(INCDIR)/elf/internal.h $(INCDIR)/elf/external.h \
+@@ -2453,9 +2472,11 @@
+ 
+ dvi-am:
+ 
+-html: html-recursive
+-
+-info: info-recursive
++html:
++# html-recursive
++
++info:
++# info-recursive
+ 
+ info-am:
+ 
+@@ -2463,7 +2484,8 @@
+ 
+ install-exec-am: install-exec-local
+ 
+-install-info: install-info-recursive
++install-info:
++# install-info-recursive
+ 
+ install-man:
+ 
+@@ -2480,11 +2502,13 @@
+ mostlyclean-am: mostlyclean-compile mostlyclean-generic \
+ 	mostlyclean-libtool
+ 
+-pdf: pdf-recursive
++pdf:
++# pdf-recursive
+ 
+ pdf-am:
+ 
+-ps: ps-recursive
++ps:
++# ps-recursive
+ 
+ ps-am:
+ 
+@@ -2588,6 +2612,8 @@
+ e-criself.o: $(srcdir)/config/e-criself.c
+ 	$(COMPILE) -c $(srcdir)/config/e-criself.c
+ 
++rasc-opc.o: $(srcdir)/../opcodes/rasc-opc.c
++	$(COMPILE) -c $(srcdir)/../opcodes/rasc-opc.c -o rasc-opc.o
+ xtensa-relax.o: $(srcdir)/config/xtensa-relax.c
+ 	$(COMPILE) -c $(srcdir)/config/xtensa-relax.c
+ 
+diff --git a/gas/configure b/gas/configure
+--- a/gas/configure
++++ b/gas/configure
+@@ -10198,6 +10198,13 @@
+ 
+       mt)
+         using_cgen=yes
++	;;
++
++      rasc)
++	case ${extra_objects} in
++	*rasc-opc.o*) ;;
++	*) extra_objects="$extra_objects rasc-opc.o" ;;
++	esac
+ 	;;
+ 
+       i386 | s390 | sparc)
+diff --git a/gas/configure.in b/gas/configure.in
+--- a/gas/configure.in
++++ b/gas/configure.in
+@@ -342,6 +342,13 @@
+ 
+       mt)
+         using_cgen=yes
++	;;
++
++      rasc)
++	case ${extra_objects} in
++	*rasc-opc.o*) ;;
++	*) extra_objects="$extra_objects rasc-opc.o" ;;
++	esac
+ 	;;
+ 
+       i386 | s390 | sparc)
+diff --git a/include/dis-asm.h b/include/dis-asm.h
+--- a/include/dis-asm.h
++++ b/include/dis-asm.h
+@@ -263,6 +263,7 @@
+ extern int print_insn_pdp11		(bfd_vma, disassemble_info *);
+ extern int print_insn_pj		(bfd_vma, disassemble_info *);
+ extern int print_insn_rs6000		(bfd_vma, disassemble_info *);
++extern int print_insn_rasc		(bfd_vma, disassemble_info *);
+ extern int print_insn_s390		(bfd_vma, disassemble_info *);
+ extern int print_insn_sh		(bfd_vma, disassemble_info *);
+ extern int print_insn_sh64		(bfd_vma, disassemble_info *);
+diff --git a/include/elf/common.h b/include/elf/common.h
+--- a/include/elf/common.h
++++ b/include/elf/common.h
+@@ -283,6 +283,9 @@
+ 
+ #define EM_CYGNUS_MEP		0xF00D  /* Toshiba MeP */
+ 
++// TODO-RASC:
++#define EM_RASC 0xFEDE
++
+ /* See the above comment before you add a new EM_* value here.  */
+ 
+ /* Values for e_version.  */
+diff --git a/ld/Makefile.am b/ld/Makefile.am
+--- a/ld/Makefile.am
++++ b/ld/Makefile.am
+@@ -194,6 +194,7 @@
+ 	eelf32ppcsim.o \
+ 	eelf32ppcwindiss.o \
+ 	eelf32ppcvxworks.o \
++	eelf32rasc.o \
+ 	eelf32vax.o \
+         eelf32xc16x.o \
+         eelf32xc16xl.o \
+@@ -706,6 +707,9 @@
+ eelf32mep.c: $(srcdir)/emulparams/elf32mep.sh \
+   $(srcdir)/emultempl/elf32.em $(srcdir)/scripttempl/mep.sc ${GEN_DEPENDS}
+ 	${GENSCRIPTS} elf32mep "$(tdir_mep)"
++eelf32rasc.c: $(srcdir)/emulparams/elf32rasc.sh \
++  $(srcdir)/emultempl/elf32.em $(srcdir)/scripttempl/elf.sc ${GEN_DEPENDS}
++	${GENSCRIPTS} elf32rasc "$(tdir_rasc)"
+ em32relf.c: $(srcdir)/emulparams/m32relf.sh \
+   $(ELF_DEPS) $(srcdir)/scripttempl/elf.sc ${GEN_DEPENDS}
+ 	${GENSCRIPTS} m32relf "$(tdir_m32r)"
+diff --git a/ld/Makefile.in b/ld/Makefile.in
+--- a/ld/Makefile.in
++++ b/ld/Makefile.in
+@@ -84,10 +84,10 @@
+ depcomp =
+ am__depfiles_maybe =
+ COMPILE = $(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) \
+-	$(CPPFLAGS) $(AM_CFLAGS) $(CFLAGS)
++	$(CPPFLAGS) $(AM_CFLAGS) $(CFLAGS) -Wno-error -Wno-unused
+ LTCOMPILE = $(LIBTOOL) --tag=CC --mode=compile $(CC) $(DEFS) \
+ 	$(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) \
+-	$(AM_CFLAGS) $(CFLAGS)
++	$(AM_CFLAGS) $(CFLAGS) -Wno-error -Wno-unused
+ CCLD = $(CC)
+ LINK = $(LIBTOOL) --tag=CC --mode=link $(CCLD) $(AM_CFLAGS) $(CFLAGS) \
+ 	$(AM_LDFLAGS) $(LDFLAGS) -o $@
+@@ -441,6 +441,7 @@
+ 	eelf32ppcsim.o \
+ 	eelf32ppcwindiss.o \
+ 	eelf32ppcvxworks.o \
++	eelf32rasc.o \
+ 	eelf32vax.o \
+         eelf32xc16x.o \
+         eelf32xc16xl.o \
+@@ -1532,6 +1533,9 @@
+ eelf32mep.c: $(srcdir)/emulparams/elf32mep.sh \
+   $(srcdir)/emultempl/elf32.em $(srcdir)/scripttempl/mep.sc ${GEN_DEPENDS}
+ 	${GENSCRIPTS} elf32mep "$(tdir_mep)"
++eelf32rasc.c: $(srcdir)/emulparams/elf32rasc.sh \
++  $(srcdir)/emultempl/elf32.em $(srcdir)/scripttempl/elf.sc ${GEN_DEPENDS}
++	${GENSCRIPTS} elf32rasc "$(tdir_rasc)"
+ em32relf.c: $(srcdir)/emulparams/m32relf.sh \
+   $(ELF_DEPS) $(srcdir)/scripttempl/elf.sc ${GEN_DEPENDS}
+ 	${GENSCRIPTS} m32relf "$(tdir_m32r)"
+diff --git a/ld/configure.tgt b/ld/configure.tgt
+--- a/ld/configure.tgt
++++ b/ld/configure.tgt
+@@ -484,6 +484,7 @@
+ rs6000-*-aix5*)		targ_emul=aix5rs6 ;;
+ rs6000-*-aix*)		targ_emul=aixrs6
+ 			;;
++rasc-*-elf*)		targ_emul=elf32rasc ;;
+ s390x-*-linux*)         targ_emul=elf64_s390
+ 			targ_extra_emuls=elf_s390
+ 			targ_extra_libpath=$targ_extra_emuls
+diff --git a/opcodes/Makefile.am b/opcodes/Makefile.am
+--- a/opcodes/Makefile.am
++++ b/opcodes/Makefile.am
+@@ -45,6 +45,7 @@
+ 	mep-desc.h mep-opc.h \
+ 	mt-desc.h mt-opc.h \
+ 	openrisc-desc.h openrisc-opc.h \
++	rasc-opc.h \
+ 	score-opc.h \
+ 	sh-opc.h \
+ 	sh64-opc.h \
+@@ -173,6 +174,7 @@
+ 	pj-opc.c \
+ 	ppc-dis.c \
+ 	ppc-opc.c \
++	rasc-dis.c \
+ 	s390-mkopc.c \
+ 	s390-opc.c \
+ 	s390-dis.c \
+@@ -316,6 +318,7 @@
+ 	pj-opc.lo \
+ 	ppc-dis.lo \
+ 	ppc-opc.lo \
++	rasc-dis.lo \
+ 	s390-dis.lo \
+ 	s390-opc.lo \
+ 	score-dis.lo \
+@@ -1117,6 +1120,10 @@
+   $(INCDIR)/opcode/ppc.h
+ ppc-opc.lo: ppc-opc.c sysdep.h config.h $(INCDIR)/ansidecl.h \
+   $(INCDIR)/opcode/ppc.h opintl.h
++rasc-dis.lo: rasc-dis.c sysdep.h config.h $(INCDIR)/ansidecl.h \
++  rasc-dis.h rasc-opc.h $(INCDIR)/dis-asm.h $(BFD_H) $(INCDIR)/symcat.h
++rasc-opc.lo: rasc-opc.c sysdep.h config.h $(INCDIR)/ansidecl.h \
++  rasc-dis.h rasc-opc.h $(INCDIR)/dis-asm.h $(BFD_H) $(INCDIR)/symcat.h
+ s390-mkopc.lo: s390-mkopc.c
+ s390-opc.lo: s390-opc.c $(INCDIR)/ansidecl.h $(INCDIR)/opcode/s390.h \
+   s390-opc.tab
+diff --git a/opcodes/Makefile.in b/opcodes/Makefile.in
+--- a/opcodes/Makefile.in
++++ b/opcodes/Makefile.in
+@@ -85,10 +85,10 @@
+ depcomp =
+ am__depfiles_maybe =
+ COMPILE = $(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) \
+-	$(CPPFLAGS) $(AM_CFLAGS) $(CFLAGS)
++	$(CPPFLAGS) $(AM_CFLAGS) $(CFLAGS) -Wno-error -Wno-unused
+ LTCOMPILE = $(LIBTOOL) --tag=CC --mode=compile $(CC) $(DEFS) \
+ 	$(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) \
+-	$(AM_CFLAGS) $(CFLAGS)
++	$(AM_CFLAGS) $(CFLAGS) -Wno-error -Wno-unused
+ CCLD = $(CC)
+ LINK = $(LIBTOOL) --tag=CC --mode=link $(CCLD) $(AM_CFLAGS) $(CFLAGS) \
+ 	$(AM_LDFLAGS) $(LDFLAGS) -o $@
+@@ -272,6 +272,7 @@
+ 	mep-desc.h mep-opc.h \
+ 	mt-desc.h mt-opc.h \
+ 	openrisc-desc.h openrisc-opc.h \
++	rasc-opc.h \
+ 	score-opc.h \
+ 	sh-opc.h \
+ 	sh64-opc.h \
+@@ -401,6 +402,7 @@
+ 	pj-opc.c \
+ 	ppc-dis.c \
+ 	ppc-opc.c \
++	rasc-dis.c \
+ 	s390-mkopc.c \
+ 	s390-opc.c \
+ 	s390-dis.c \
+@@ -544,6 +546,7 @@
+ 	pj-opc.lo \
+ 	ppc-dis.lo \
+ 	ppc-opc.lo \
++	rasc-dis.lo \
+ 	s390-dis.lo \
+ 	s390-opc.lo \
+ 	score-dis.lo \
+@@ -1668,6 +1671,10 @@
+   $(INCDIR)/opcode/ppc.h
+ ppc-opc.lo: ppc-opc.c sysdep.h config.h $(INCDIR)/ansidecl.h \
+   $(INCDIR)/opcode/ppc.h opintl.h
++rasc-dis.lo: rasc-dis.c sysdep.h config.h $(INCDIR)/ansidecl.h \
++  rasc-dis.h rasc-opc.h $(INCDIR)/dis-asm.h $(BFD_H) $(INCDIR)/symcat.h
++rasc-opc.lo: rasc-opc.c sysdep.h config.h $(INCDIR)/ansidecl.h \
++  rasc-dis.h rasc-opc.h $(INCDIR)/dis-asm.h $(BFD_H) $(INCDIR)/symcat.h
+ s390-mkopc.lo: s390-mkopc.c
+ s390-opc.lo: s390-opc.c $(INCDIR)/ansidecl.h $(INCDIR)/opcode/s390.h \
+   s390-opc.tab
+diff --git a/opcodes/configure b/opcodes/configure
+--- a/opcodes/configure
++++ b/opcodes/configure
+@@ -11462,6 +11462,7 @@
+ 	bfd_pyramid_arch)	;;
+ 	bfd_romp_arch)		;;
+ 	bfd_rs6000_arch)	ta="$ta ppc-dis.lo ppc-opc.lo" ;;
++	bfd_rasc_arch)		ta="$ta rasc-dis.lo rasc-opc.lo" ;;
+ 	bfd_s390_arch)		ta="$ta s390-dis.lo s390-opc.lo" ;;
+ 	bfd_score_arch)         ta="$ta score-dis.lo" ;;
+ 	bfd_sh_arch)
+diff --git a/opcodes/configure.in b/opcodes/configure.in
+--- a/opcodes/configure.in
++++ b/opcodes/configure.in
+@@ -202,6 +202,7 @@
+ 	bfd_pyramid_arch)	;;
+ 	bfd_romp_arch)		;;
+ 	bfd_rs6000_arch)	ta="$ta ppc-dis.lo ppc-opc.lo" ;;
++	bfd_rasc_arch)		ta="$ta rasc-dis.lo rasc-opc.lo" ;;
+ 	bfd_s390_arch)		ta="$ta s390-dis.lo s390-opc.lo" ;;
+ 	bfd_score_arch)         ta="$ta score-dis.lo" ;;
+ 	bfd_sh_arch)
+diff --git a/opcodes/disassemble.c b/opcodes/disassemble.c
+--- a/opcodes/disassemble.c
++++ b/opcodes/disassemble.c
+@@ -68,6 +68,7 @@
+ #define ARCH_pj
+ #define ARCH_powerpc
+ #define ARCH_rs6000
++#define ARCH_rasc
+ #define ARCH_s390
+ #define ARCH_score
+ #define ARCH_sh
+@@ -338,6 +339,11 @@
+ 	disassemble = print_insn_rs6000;
+       break;
+ #endif
++#ifdef ARCH_rasc
++    case bfd_arch_rasc:
++      disassemble = print_insn_rasc;
++      break;
++#endif
+ #ifdef ARCH_s390
+     case bfd_arch_s390:
+       disassemble = print_insn_s390;

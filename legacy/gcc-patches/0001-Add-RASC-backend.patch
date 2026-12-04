@@ -1,0 +1,3340 @@
+diff --git a/gcc/config/rasc/constraints.md b/gcc/config/rasc/constraints.md
+new file mode 100644
+--- /dev/null
++++ b/gcc/config/rasc/constraints.md
+@@ -0,0 +1,40 @@
++;; Constraint definitions for RASC.
++;;  Copyright (C) 2007 ARM
++;;
++;; This program is free software; you can redistribute it and/or modify
++;; it under the terms of the GNU General Public License version 2 as
++;; published by the Free Software Foundation.
++;;
++;; This program is distributed in the hope that it will be useful,
++;; but WITHOUT ANY WARRANTY; without even the implied warranty of
++;; MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++;; GNU General Public License for more details.
++;;
++;; You should have received a copy of the GNU General Public License
++;; along with this program; if not, see http://www.gnu.org/licenses/.
++
++;; Register constraints.
++
++(define_register_constraint "a" "GR_REGS"
++ "Registers @code{r0}-@code{r14}.")
++
++(define_register_constraint "b" "HR_REGS"
++ "Registers @code{r0}-@code{r13}.")
++
++;; Integer constant constraints.
++
++(define_constraint "I"
++ "Integer operand that need fewer number of bytes when represented in
++  negated form."
++ (and (match_code "const_int")
++      (match_test "(((ival >> 24) & 0xff) == 0xff)")))
++
++(define_constraint "J"
++  "Integer constant 1."
++  (and (match_code "const_int")
++       (match_test "ival == 1")))
++
++(define_constraint "K"
++  "Integer constant 2."
++  (and (match_code "const_int")
++       (match_test "ival == 2")))
+diff --git a/gcc/config/rasc/crti.asm b/gcc/config/rasc/crti.asm
+new file mode 100644
+--- /dev/null
++++ b/gcc/config/rasc/crti.asm
+@@ -0,0 +1,52 @@
++# crti.asm for ELF based systems
++
++#   Copyright (C) 1992, 1998, 1999, 2008 Free Software Foundation, Inc.
++#   Written By David Vinayak Henkel-Wallace, June 1992
++# 
++# This file is free software; you can redistribute it and/or modify it
++# under the terms of the GNU General Public License as published by the
++# Free Software Foundation; either version 2, or (at your option) any
++# later version.
++# 
++# In addition to the permissions in the GNU General Public License, the
++# Free Software Foundation gives you unlimited permission to link the
++# compiled version of this file with other programs, and to distribute
++# those programs without any restriction coming from the use of this
++# file.  (The General Public License restrictions do apply in other
++# respects; for example, they cover modification of the file, and
++# distribution when not linked into another program.)
++# 
++# This file is distributed in the hope that it will be useful, but
++# WITHOUT ANY WARRANTY; without even the implied warranty of
++# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
++# General Public License for more details.
++# 
++# You should have received a copy of the GNU General Public License
++# along with this program; see the file COPYING.  If not, write to
++# the Free Software Foundation, 59 Temple Place - Suite 330,
++# Boston, MA 02111-1307, USA.
++# 
++#    As a special exception, if you link this library with files
++#    compiled with GCC to produce an executable, this does not cause
++#    the resulting executable to be covered by the GNU General Public License.
++#    This exception does not however invalidate any other reasons why
++#    the executable file might be covered by the GNU General Public License.
++# 
++
++# This file just makes a stack frame for the contents of the .fini and
++# .init sections.  Users may put any desired instructions in those
++# sections.
++
++      	.file		"crti.asm"
++
++      	.section	".init"
++      	.global	_init
++      	.type	_init,@function
++_init:
++        push	r5-r14
++
++      	.section	".fini"
++      	.global	_fini
++      	.type	_fini,@function
++_fini:
++        push	r5-r14
+diff --git a/gcc/config/rasc/crtn.asm b/gcc/config/rasc/crtn.asm
+new file mode 100644
+--- /dev/null
++++ b/gcc/config/rasc/crtn.asm
+@@ -0,0 +1,46 @@
++# crtn.asm for ELF based systems
++
++#   Copyright (C) 1992, 1999, 2000, 2008 Free Software Foundation, Inc.
++#   Written By David Vinayak Henkel-Wallace, June 1992
++# 
++# This file is free software; you can redistribute it and/or modify it
++# under the terms of the GNU General Public License as published by the
++# Free Software Foundation; either version 2, or (at your option) any
++# later version.
++# 
++# In addition to the permissions in the GNU General Public License, the
++# Free Software Foundation gives you unlimited permission to link the
++# compiled version of this file with other programs, and to distribute
++# those programs without any restriction coming from the use of this
++# file.  (The General Public License restrictions do apply in other
++# respects; for example, they cover modification of the file, and
++# distribution when not linked into another program.)
++# 
++# This file is distributed in the hope that it will be useful, but
++# WITHOUT ANY WARRANTY; without even the implied warranty of
++# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
++# General Public License for more details.
++# 
++# You should have received a copy of the GNU General Public License
++# along with this program; see the file COPYING.  If not, write to
++# the Free Software Foundation, 59 Temple Place - Suite 330,
++# Boston, MA 02111-1307, USA.
++# 
++#    As a special exception, if you link this library with files
++#    compiled with GCC to produce an executable, this does not cause
++#    the resulting executable to be covered by the GNU General Public License.
++#    This exception does not however invalidate any other reasons why
++#    the executable file might be covered by the GNU General Public License.
++# 
++
++# This file just makes sure that the .fini and .init sections do in
++# fact return.  Users may put any desired instructions in those sections.
++# This file is the last thing linked into any executable.
++
++	.file		"crtn.asm"
++
++	.section	".init"
++        popr	r5-r14	
++        
++	.section	".fini"
++        popr	r5-r14	
+diff --git a/gcc/config/rasc/elf.h b/gcc/config/rasc/elf.h
+new file mode 100644
+--- /dev/null
++++ b/gcc/config/rasc/elf.h
+@@ -0,0 +1,55 @@
++/*
++ *  Copyright (C) 2007, 2008 ARM
++ *
++ * This program is free software; you can redistribute it and/or modify
++ * it under the terms of the GNU General Public License version 2 as
++ * published by the Free Software Foundation.
++ *
++ * This program is distributed in the hope that it will be useful,
++ * but WITHOUT ANY WARRANTY; without even the implied warranty of
++ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++ * GNU General Public License for more details.
++ *
++ * You should have received a copy of the GNU General Public License
++ * along with this program; if not, see http://www.gnu.org/licenses/.
++ *
++ */
++
++#define NO_IMPLICIT_EXTERN_C
++
++#undef ASM_APP_ON
++#define ASM_APP_ON "#APP\n"
++
++#undef ASM_APP_OFF
++#define ASM_APP_OFF "#NO_APP\n"
++
++#undef TARGET_VERSION
++#define TARGET_VERSION fputs (" (rasc/ELF)", stderr);
++
++#undef WCHAR_TYPE
++#define WCHAR_TYPE "short unsigned int"
++
++#undef WCHAR_TYPE_SIZE
++#define WCHAR_TYPE_SIZE 16
++
++#undef ASM_SPEC
++#define ASM_SPEC \
++ "%{v}"
++
++#if 0  /* Disabled untile the bugs have been fixed... */
++#undef LINK_SPEC
++#define LINK_SPEC "%{!mno-relax:%{!r:--relax}}"
++#endif
++
++#undef LIB_SPEC
++#define LIB_SPEC "-lc -lsim -lc"
++
++#undef STARTFILE_SPEC
++#define STARTFILE_SPEC \
++  "crt0%O%s crti%O%s crtbegin%O%s"
++
++#undef ENDFILE_SPEC
++#define ENDFILE_SPEC "crtend%O%s crtn%O%s"  
++
++#undef LOCAL_LABEL_PREFIX
++#define LOCAL_LABEL_PREFIX	"."
+diff --git a/gcc/config/rasc/predicates.md b/gcc/config/rasc/predicates.md
+new file mode 100644
+--- /dev/null
++++ b/gcc/config/rasc/predicates.md
+@@ -0,0 +1,82 @@
++;; Predicate definitions for RASC.
++;;  Copyright (C) 2007, 2008 ARM
++;;
++;; This program is free software; you can redistribute it and/or modify
++;; it under the terms of the GNU General Public License version 2 as
++;; published by the Free Software Foundation.
++;;
++;; This program is distributed in the hope that it will be useful,
++;; but WITHOUT ANY WARRANTY; without even the implied warranty of
++;; MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++;; GNU General Public License for more details.
++;;
++;; You should have received a copy of the GNU General Public License
++;; along with this program; if not, see http://www.gnu.org/licenses/.
++
++;; True for EQ & NE
++(define_special_predicate "equality_operator"
++  (match_code "eq,ne"))
++
++(define_predicate "ar_register_operand"
++  (match_code "reg,subreg")
++{
++  if (! register_operand(op,mode))
++    return 0;
++
++  if (GET_CODE (op) == SUBREG)
++    op = SUBREG_REG (op);
++
++  return (REGNO (op) >= FIRST_PSEUDO_REGISTER
++          || REGNO_REG_CLASS (REGNO (op)) == GR_REGS
++          || REGNO_REG_CLASS (REGNO (op)) == SP_REGS
++          || REGNO_REG_CLASS (REGNO (op)) == AR_REGS);
++})
++
++(define_predicate "call_insn_operand"
++  (match_code "const_int,const,symbol_ref,reg")
++{
++  if ((GET_CODE (op) == REG)
++      && (op != arg_pointer_rtx)
++      && ((REGNO (op) < FRAME_POINTER_REGNUM)
++          || (REGNO (op) > LAST_VIRTUAL_REGISTER)))
++    return TRUE;
++
++  if (CONSTANT_ADDRESS_P (op))
++    {
++      /* Direct calls only allowed to static functions with PIC.  */
++      if (flag_pic)
++        {
++          tree callee, callee_sec, caller_sec;
++
++          if (GET_CODE (op) != SYMBOL_REF
++              || !SYMBOL_REF_LOCAL_P (op) || SYMBOL_REF_EXTERNAL_P (op))
++            return FALSE;
++
++          /* Don't attempt a direct call if the callee is known to be in
++             a different section, since there's a good chance it will be
++             out of range.  */
++
++          if (flag_function_sections
++              || DECL_ONE_ONLY (current_function_decl))
++            return FALSE;
++          caller_sec = DECL_SECTION_NAME (current_function_decl);
++          callee = SYMBOL_REF_DECL (op);
++          if (callee)
++            {
++              if (DECL_ONE_ONLY (callee))
++                return FALSE;
++              callee_sec = DECL_SECTION_NAME (callee);
++              if (((caller_sec == NULL_TREE) ^ (callee_sec == NULL_TREE))
++                  || (caller_sec != NULL_TREE
++                      && strcmp (TREE_STRING_POINTER (caller_sec),
++                                 TREE_STRING_POINTER (callee_sec)) != 0))
++                return FALSE;
++            }
++          else if (caller_sec != NULL_TREE)
++            return FALSE;
++        }
++      return TRUE;
++    }
++
++  return FALSE;
++})
+diff --git a/gcc/config/rasc/rasc-modes.def b/gcc/config/rasc/rasc-modes.def
+new file mode 100644
+--- /dev/null
++++ b/gcc/config/rasc/rasc-modes.def
+@@ -0,0 +1,19 @@
++/*
++ *  Copyright (C) 2007 ARM
++ *
++ * This program is free software; you can redistribute it and/or modify
++ * it under the terms of the GNU General Public License version 2 as
++ * published by the Free Software Foundation.
++ *
++ * This program is distributed in the hope that it will be useful,
++ * but WITHOUT ANY WARRANTY; without even the implied warranty of
++ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++ * GNU General Public License for more details.
++ *
++ * You should have received a copy of the GNU General Public License
++ * along with this program; if not, see http://www.gnu.org/licenses/.
++ *
++ */
++
++/* Vector modes.  */
++VECTOR_MODE (INT, HI, 8);
+diff --git a/gcc/config/rasc/rasc-protos.h b/gcc/config/rasc/rasc-protos.h
+new file mode 100644
+--- /dev/null
++++ b/gcc/config/rasc/rasc-protos.h
+@@ -0,0 +1,65 @@
++/* Prototypes for exported functions defined in rasc.c  */
++/*
++ *  Copyright (C) 2007 ARM
++ *
++ * This program is free software; you can redistribute it and/or modify
++ * it under the terms of the GNU General Public License version 2 as
++ * published by the Free Software Foundation.
++ *
++ * This program is distributed in the hope that it will be useful,
++ * but WITHOUT ANY WARRANTY; without even the implied warranty of
++ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++ * GNU General Public License for more details.
++ *
++ * You should have received a copy of the GNU General Public License
++ * along with this program; if not, see http://www.gnu.org/licenses/.
++ *
++ */
++
++#ifndef __RASC_PROTOS_H__
++#define __RASC_PROTOS_H__
++
++/* Functions within rasc.c that we reference.  */
++#ifdef RTX_CODE
++extern void rasc_split_operand (rtx, rtx *, enum machine_mode);
++const char* vrasc_get_op(int);
++extern char *rasc_emit_call (int, rtx *, int);
++extern char *rasc_emit_builtin1 (rtx *);
++extern char *rasc_emit_builtin1s (rtx *);
++extern char *rasc_emit_builtin2 (rtx *);
++extern char *rasc_emit_builtin3 (rtx *);
++extern char *rasc_emit_builtin4 (rtx *);
++extern char *rasc_emit_builtin_ld (rtx *);
++extern char *rasc_emit_builtin_st (rtx *);
++extern char *rasc_emit_builtin_vrasc_skip (rtx *);
++extern char *rasc_emit_builtin_vrasc_generic2 (rtx *);
++extern char *rasc_emit_builtin_vrasc_generic3 (rtx *);
++
++void rasc_expand_vector_init (rtx target, rtx vals);
++int rasc_expand_block_move (rtx *operands);
++int rasc_expand_block_set (rtx *operands);
++
++#ifdef TREE_CODE
++extern void rasc_init_cumulative_args (CUMULATIVE_ARGS *);
++#endif /* TREE_CODE */
++
++extern void print_operand (FILE *, rtx, int);
++extern void print_operand_address (FILE *, rtx);
++extern rtx rasc_return_addr_rtx (int, rtx);
++#endif /* RTX_CODE */
++
++#ifdef TREE_CODE
++extern void rasc_function_arg_advance (CUMULATIVE_ARGS *, enum machine_mode,
++				       tree, int);
++extern rtx rasc_function_arg (CUMULATIVE_ARGS *, enum machine_mode,
++			      tree, int);
++#endif /* TREE_CODE */
++
++extern void override_options (void);
++extern int rasc_return_allowed (void);
++extern char *rasc_emit_return_internal (void);
++extern void rasc_expand_epilogue (bool);
++extern void rasc_expand_prologue (void);
++extern int rasc_initial_elimination_offset (int from, int to);
++
++#endif /* !__RASC_PROTOS_H__ */
+diff --git a/gcc/config/rasc/rasc.c b/gcc/config/rasc/rasc.c
+new file mode 100644
+--- /dev/null
++++ b/gcc/config/rasc/rasc.c
+@@ -0,0 +1,1188 @@
++/* Output routines for RASC processor.  */
++/*
++ *  Copyright (C) 2007, 2008 ARM
++ *
++ * This program is free software; you can redistribute it and/or modify
++ * it under the terms of the GNU General Public License version 2 as
++ * published by the Free Software Foundation.
++ *
++ * This program is distributed in the hope that it will be useful,
++ * but WITHOUT ANY WARRANTY; without even the implied warranty of
++ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++ * GNU General Public License for more details.
++ *
++ * You should have received a copy of the GNU General Public License
++ * along with this program; if not, see http://www.gnu.org/licenses/.
++ *
++ */
++
++#include "config.h"
++#include "system.h"
++#include "coretypes.h"
++#include "tm.h"
++#include "rtl.h"
++#include "regs.h"
++#include "hard-reg-set.h"
++#include "basic-block.h"
++#include "real.h"
++#include "insn-config.h"
++#include "conditions.h"
++#include "insn-flags.h"
++#include "insn-attr.h"
++#include "insn-codes.h"
++#include "recog.h"
++#include "output.h"
++#include "tree.h"
++#include "expr.h"
++#include "flags.h"
++#include "reload.h"
++#include "tm_p.h"
++#include "function.h"
++#include "toplev.h"
++#include "optabs.h"
++#include "libfuncs.h"
++#include "ggc.h"
++#include "target.h"
++#include "target-def.h"
++#include "langhooks.h"
++#include "tree-gimple.h"
++#include "integrate.h"
++
++struct rasc_stack_layout
++{
++  int arg_size;                 /* Stdarg spills (bytes).  */
++  int reg_size;                 /* Non-volatile reg saves (bytes).  */
++  int local_size;               /* Locals.  */
++  int outbound_size;            /* Arg overflow on calls out.  */
++  int first_reg;                /* First register to push */
++};
++
++/* Define the structure for the machine field in struct function.  */
++struct machine_function GTY(())
++{
++  int lr_needed;
++  int n_varargs;
++  int popr_regs;                /* Regs to popr, or sp if rts.  */
++  int return_allowed;
++};
++
++/* Map hard register number to register class */
++const enum reg_class rasc_regno_to_class[FIRST_PSEUDO_REGISTER] =
++{
++  GR_REGS,      GR_REGS,        GR_REGS,        GR_REGS,
++  GR_REGS,      GR_REGS,        GR_REGS,        GR_REGS,
++  GR_REGS,      GR_REGS,        GR_REGS,        GR_REGS,
++  GR_REGS,      GR_REGS,        GR_REGS,        SP_REGS,
++  AR_REGS
++};
++
++static struct machine_function * rasc_init_machine_status (void);
++static void printx (FILE *, signed int);
++static section *rasc_select_rtx_section (enum machine_mode, rtx,
++                                         unsigned HOST_WIDE_INT);
++static bool rasc_rtx_costs (rtx, int, int, int *);
++static int rasc_address_cost (rtx x);
++static bool rasc_return_in_memory (tree, tree);
++
++static bool rasc_function_ok_for_sibcall (tree, tree);
++static void rasc_setup_incoming_varargs (CUMULATIVE_ARGS *, enum machine_mode,
++                                         tree, int *, int);
++static int rasc_arg_partial_bytes (CUMULATIVE_ARGS *cum, enum machine_mode mode,
++                                   tree type, bool named);
++static unsigned HOST_WIDE_INT rasc_shift_truncation_mask (enum machine_mode);
++static unsigned int rasc_section_type_flags (tree, const char*, int);
++
++
++/* These hooks specify assembly directives for creating certain kinds
++   of integer object.  */
++
++#undef TARGET_ASM_ALIGNED_SI_OP
++#define TARGET_ASM_ALIGNED_SI_OP "\t.long\t"
++
++#undef  TARGET_ASM_SELECT_RTX_SECTION
++#define TARGET_ASM_SELECT_RTX_SECTION  rasc_select_rtx_section
++
++#undef TARGET_SECTION_TYPE_FLAGS
++#define TARGET_SECTION_TYPE_FLAGS rasc_section_type_flags
++
++#undef  TARGET_RTX_COSTS
++#define TARGET_RTX_COSTS rasc_rtx_costs
++#undef  TARGET_ADDRESS_COST
++#define TARGET_ADDRESS_COST rasc_address_cost
++
++#undef TARGET_SHIFT_TRUNCATION_MASK
++#define TARGET_SHIFT_TRUNCATION_MASK rasc_shift_truncation_mask
++
++#undef  TARGET_PROMOTE_FUNCTION_ARGS
++#define TARGET_PROMOTE_FUNCTION_ARGS hook_bool_tree_true
++#undef  TARGET_PROMOTE_FUNCTION_RETURN
++#define TARGET_PROMOTE_FUNCTION_RETURN hook_bool_tree_true
++#undef  TARGET_PROMOTE_PROTOTYPES
++#define TARGET_PROMOTE_PROTOTYPES hook_bool_tree_true
++
++#undef  TARGET_RETURN_IN_MEMORY
++#define TARGET_RETURN_IN_MEMORY rasc_return_in_memory
++
++#undef  TARGET_SETUP_INCOMING_VARARGS
++#define TARGET_SETUP_INCOMING_VARARGS rasc_setup_incoming_varargs
++
++#undef  TARGET_SPLIT_COMPLEX_ARG
++#define TARGET_SPLIT_COMPLEX_ARG hook_bool_tree_true
++#undef  TARGET_MUST_PASS_IN_STACK
++#define TARGET_MUST_PASS_IN_STACK must_pass_in_stack_var_size
++#undef  TARGET_ARG_PARTIAL_BYTES
++#define TARGET_ARG_PARTIAL_BYTES rasc_arg_partial_bytes
++
++#undef TARGET_MIN_ANCHOR_OFFSET
++#define TARGET_MIN_ANCHOR_OFFSET 0
++#undef TARGET_MAX_ANCHOR_OFFSET
++#define TARGET_MAX_ANCHOR_OFFSET 65535
++
++#undef  TARGET_FUNCTION_OK_FOR_SIBCALL
++#define TARGET_FUNCTION_OK_FOR_SIBCALL rasc_function_ok_for_sibcall
++
++struct gcc_target targetm = TARGET_INITIALIZER;
++
++/* This is just like the standard true_regnum() function except that it
++   works even when reg_renumber is not initialized.  */
++
++static int
++xt_true_regnum (rtx x)
++{
++  if (GET_CODE (x) == REG)
++    {
++      if (reg_renumber
++          && REGNO (x) >= FIRST_PSEUDO_REGISTER
++          && reg_renumber[REGNO (x)] >= 0)
++        return reg_renumber[REGNO (x)];
++      return REGNO (x);
++    }
++  if (GET_CODE (x) == SUBREG)
++    {
++      int base = xt_true_regnum (SUBREG_REG (x));
++      if (base >= 0 && base < FIRST_PSEUDO_REGISTER)
++        return base + subreg_regno_offset (REGNO (SUBREG_REG (x)),
++                                           GET_MODE (SUBREG_REG (x)),
++                                           SUBREG_BYTE (x), GET_MODE (x));
++    }
++  return -1;
++}
++
++
++/* Split SRC_OP into DST_OP[0,1].  MODE is for the output, 
++   i.e., the input operand is twice as big as MODE.  */
++
++void
++rasc_split_operand (rtx src_op, rtx dst_op[2], enum machine_mode mode)
++{
++  switch (GET_CODE (src_op))
++    {
++    case REG:
++      dst_op[1] = gen_rtx_REG (mode, REGNO (src_op) + 1);
++      dst_op[0] = gen_rtx_REG (mode, REGNO (src_op));
++      break;
++
++    case MEM:
++      dst_op[1] = adjust_address (src_op, mode, GET_MODE_SIZE (mode));
++      dst_op[0] = adjust_address (src_op, mode, 0);
++      break;
++
++    case CONST_INT:
++    case CONST_DOUBLE:
++      split_double (src_op, &dst_op[0], &dst_op[1]);
++      break;
++
++    default:
++      gcc_unreachable ();
++    }
++}
++
++static struct machine_function *
++rasc_init_machine_status (void)
++{
++  return ggc_alloc_cleared (sizeof (struct machine_function));
++}
++
++char *
++rasc_emit_call (int callop, rtx *operands, int is_noreturn)
++{
++  static char result[64];
++  rtx tgt = operands[callop];
++
++  if (GET_CODE (tgt) == CONST_INT)
++    sprintf (result, "%s\t0x%lx", is_noreturn ? "jmp": "jsr", INTVAL (tgt));
++  else if (register_operand (tgt, VOIDmode))
++    sprintf (result, "%s\t%%%d", is_noreturn ? "jmp": "jsr", callop);
++  else
++    sprintf (result, "%s\t#%%%d", is_noreturn ? "br": "bsr", callop);
++
++  return result;
++}
++
++
++/* Argument support functions.  */
++
++/* Initialize CUMULATIVE_ARGS for a function.  */
++
++void
++rasc_init_cumulative_args (CUMULATIVE_ARGS *cum)
++{
++  cum->reg_count = 0;
++}
++
++static int
++rasc_function_arg_size( enum machine_mode mode, tree type)
++{
++  int size;
++  if (mode != BLKmode)
++    size = GET_MODE_SIZE (mode);
++  else 
++    size = int_size_in_bytes (type);
++  return (size + UNITS_PER_WORD - 1) / UNITS_PER_WORD;
++}
++
++/* Return an RTL expression containing the register for the given mode,
++   or 0 if the argument is to be passed on the stack.   */
++
++rtx
++rasc_function_arg (CUMULATIVE_ARGS *cum, enum machine_mode mode, tree type,
++                   int named ATTRIBUTE_UNUSED)
++{
++  if (mode == VOIDmode || targetm.calls.must_pass_in_stack (mode, type))
++    return (rtx)0;
++  
++  if (cum->reg_count >= MAX_ARGS_IN_REGISTERS)
++    return (rtx)0;
++
++  return gen_rtx_REG (mode, cum->reg_count);
++}
++
++/* Advance the argument to the next argument position.  */
++
++void
++rasc_function_arg_advance (CUMULATIVE_ARGS *cum, enum machine_mode mode,
++                           tree type, int named ATTRIBUTE_UNUSED)
++{
++  if (mode == VOIDmode || targetm.calls.must_pass_in_stack (mode, type))
++    cum->reg_count = MAX_ARGS_IN_REGISTERS;
++  else
++    cum->reg_count += rasc_function_arg_size(mode,type);
++}
++
++/* Returns the number of bytes of argument registers required to hold *part*
++   of a parameter of machine mode MODE and type TYPE (which may be NULL if
++   the type is not known).  If the argument fits entirely in the argument
++   registers, or entirely on the stack, then 0 is returned.  CUM is the
++   number of argument registers already used by earlier parameters to
++   the function.  */
++
++static int
++rasc_arg_partial_bytes (CUMULATIVE_ARGS *cum, enum machine_mode mode,
++                        tree type, bool named ATTRIBUTE_UNUSED)
++{
++  if (targetm.calls.must_pass_in_stack (mode, type))
++    return 0;
++      
++  if (cum->reg_count >= MAX_ARGS_IN_REGISTERS)
++    return 0;
++
++  /* If the argument fits entirely in registers, return 0.  */
++  if (cum->reg_count + rasc_function_arg_size(mode,type) <= MAX_ARGS_IN_REGISTERS)
++    return 0;
++
++  /* The argument overflows the number of available argument registers.
++     Compute how many argument registers have not yet been assigned to
++     hold an argument.  */
++  /* Return partially in registers and partially on the stack.  */
++  return (MAX_ARGS_IN_REGISTERS-cum->reg_count) * UNITS_PER_WORD;
++}
++
++void
++override_options (void)
++{
++  init_machine_status = rasc_init_machine_status;
++
++  if (flag_pic)
++    {
++      warning (0, "-f%s not supported: ignored",
++               (flag_pic > 1) ? "PIC" : "pic");
++      flag_pic = 0;
++    }
++}
++
++
++/* A C compound statement to output to stdio stream STREAM the
++   assembler syntax for an instruction operand X.  X is an RTL
++   expression.
++
++   CODE is a value that can be used to specify one of several ways
++   of printing the operand.  It is used when identical operands
++   must be printed differently depending on the context.  CODE
++   comes from the '%' specification that was used to request
++   printing of the operand.  If the specification was just '%DIGIT'
++   then CODE is 0; if the specification was '%LTR DIGIT' then CODE
++   is the ASCII code for LTR.
++
++   If X is a register, this macro should print the register's name.
++   The names can be found in an array 'reg_names' whose type is
++   'char *[]'.  'reg_names' is initialized from 'REGISTER_NAMES'.
++
++   When the machine description has a specification '%PUNCT' (a '%'
++   followed by a punctuation character), this macro is called with
++   a null pointer for X and the punctuation character for CODE.
++
++   'a', 'c', 'l', and 'n' are reserved.
++
++   The RASC specific codes are:
++
++   'd'  CONST_INT, print as signed decimal
++   'x'  CONST_INT, print as signed hexadecimal
++   'H'  Most significant word of a double
++   'L'  Least significant word of a double
++   'n'  CONST_INT, print the negated value as signed decimal
++   'r'  Interpret const_int as register number (push/pop)
++   
++*/
++
++static void
++printx (FILE *file, signed int val)
++{
++  /* Print a hexadecimal value in a nice way.  */
++  if ((val > -0xa) && (val < 0xa))
++    fprintf (file, "%d", val);
++  else if (val < 0)
++    fprintf (file, "-0x%x", -val);
++  else
++    fprintf (file, "0x%x", val);
++}
++
++
++void
++print_operand (FILE *file, rtx x, int letter)
++{
++  if (!x)
++    error ("PRINT_OPERAND null pointer");
++
++  switch (letter)
++    {
++    case 'H' :
++    case 'L' :
++      if (GET_CODE (x) == REG)
++        {
++          /* L = least significant word, H = most significant word */
++          if (letter == 'L')
++            fputs (reg_names[REGNO (x)], file);
++          else
++            fputs (reg_names[REGNO (x)+1], file);
++        }
++      else if (GET_CODE (x) == CONST_INT
++               || GET_CODE (x) == CONST_DOUBLE)
++        {
++          rtx first, second;
++          split_double (x, &first, &second);
++          fprintf (file, "0x%08lx",
++                   (long)(letter == 'L' ? INTVAL (first) : INTVAL (second)));
++        }
++      else
++        output_operand_lossage ("invalid operand to %%H/%%L code");
++      return;
++
++    case 'x':
++      if (GET_CODE (x) == CONST_INT)
++        printx (file, INTVAL (x));
++      else
++        output_operand_lossage ("invalid %%x value");
++      return;
++
++    case 'd':
++      if (GET_CODE (x) == CONST_INT)
++        fprintf (file, "%ld", INTVAL (x));
++      else
++        output_operand_lossage ("invalid %%d value");
++      return;
++
++    case 'n':
++      if (GET_CODE (x) == CONST_INT)
++        fprintf (file, "%ld", -INTVAL (x));
++      else
++        output_operand_lossage ("invalid %%n value");
++      return;
++
++    case 'N':
++      if (GET_CODE (x) == CONST_INT)
++        fprintf (file, "%ld", ~INTVAL (x));
++      else
++        output_operand_lossage ("invalid %%n value");
++      return;
++
++    case 'r':
++      if (GET_CODE (x) == CONST_INT && INTVAL (x)<=15)
++        fprintf (file, "%s", reg_names[INTVAL(x)]);
++      else
++        output_operand_lossage ("invalid %%r value");
++      return;
++
++    case 0 :
++      /* Digit only, the normal case.  */
++      break;
++
++    default :
++      /* Unknown flag.  */
++      output_operand_lossage ("invalid operand output code");
++    }
++
++    if (GET_CODE (x) == REG || GET_CODE (x) == SUBREG)
++      fprintf (file, "%s", reg_names[xt_true_regnum (x)]);
++    else if (GET_CODE (x) == MEM)
++      output_address (XEXP (x, 0));
++    else if (GET_CODE (x) == CONST_INT)
++      fprintf (file, "%ld", INTVAL (x));
++    else if ( GET_CODE (x) == CONST_DOUBLE && GET_MODE (x) == SFmode)
++      {
++        REAL_VALUE_TYPE d;
++        long l;
++        REAL_VALUE_FROM_CONST_DOUBLE (d, x);
++        REAL_VALUE_TO_TARGET_SINGLE (d, l);
++        fprintf (file, "0x%08lx", l);
++      }
++    else
++      output_addr_const (file, x);
++}
++
++
++/* A C compound statement to output to stdio stream STREAM the
++   assembler syntax for an instruction operand that is a memory
++   reference whose address is ADDR.  ADDR is an RTL expression.  */
++
++void
++print_operand_address (FILE *file, rtx addr)
++{
++  if (!addr)
++    error ("PRINT_OPERAND_ADDRESS, null pointer");
++
++  switch (GET_CODE (addr))
++    {
++    default:
++      fatal_insn ("invalid address", addr);
++      break;
++
++    case REG:
++      fprintf (file, "%s", reg_names [REGNO (addr)]);
++      break;
++
++    case PLUS:
++      {
++        rtx reg;
++        rtx offset;
++        rtx arg0 = XEXP (addr, 0);
++        rtx arg1 = XEXP (addr, 1);
++
++        if (GET_CODE (arg0) == REG)
++          {
++            reg = arg0;
++            offset = arg1;
++          }
++        else if (GET_CODE (arg1) == REG)
++          {
++            reg = arg1;
++            offset = arg0;
++          }
++        else
++          fatal_insn ("no register in address", addr);
++
++        if (CONSTANT_P (offset))
++          {
++            fprintf (file, "%s, #", reg_names [REGNO (reg)]);
++            output_addr_const (file, offset);
++          }
++        else
++          fatal_insn ("address offset not a constant", addr);
++      }
++      break;
++
++    case LABEL_REF:
++    case SYMBOL_REF:
++    case CONST_INT:
++    case CONST:
++      output_addr_const (file, addr);
++      break;
++    }
++}
++
++
++/* RASC stack frame:
++         incoming arguments         (pushed by caller)
++         varargs {r0-r4}            (pushed by callee in case of ...-function)
++         save regs {r5-r14}         (register variables used in the function)
++   fp -> local variables            
++         dynamic local variables    (size not known at compile time)
++   sp -> outgoing args              (size defined by called function with most
++                                     arguments)  */
++static void
++rasc_get_stack_layout (struct rasc_stack_layout *layout)
++{
++  int frame_size;
++  
++  /* Initially this is the size of the local variables.  It will translated
++     into an offset once we have determined the size of preceding data.  */
++  frame_size = (get_frame_size() + 3) & ~3;
++
++  /* Calculate first_reg to push, based on register usage.  */
++  {
++    int reg, first_reg = SP_REGNUM;
++    int sc_reg = cfun->static_chain_decl ? STATIC_CHAIN_REGNUM : -1;
++
++    /* Save all general registers used (but only if we are not allowed
++       to clobber them).  The RASC push/pop instructions support a
++       range rn-r14.  */
++    for (reg = 0; reg < LR_REGNUM; reg++)
++      if (regs_ever_live[reg] && ! call_used_regs[reg] && reg != sc_reg)
++        {
++            first_reg = reg;
++            break;
++        }
++
++    /* If LR was used, then we should save it.  */
++    if (regs_ever_live[LR_REGNUM] && first_reg > LR_REGNUM)
++      first_reg = LR_REGNUM;
++
++    /* If FP was used, then we should save it.  */
++    if (frame_pointer_needed && first_reg > FP_REGNUM)
++      first_reg = FP_REGNUM;
++
++    layout->first_reg = first_reg;
++  }
++
++  /* Fill in the size of each field in the stack layout */
++  layout->arg_size      = current_function_pretend_args_size;
++  layout->reg_size      = UNITS_PER_WORD * (SP_REGNUM - layout->first_reg);
++  layout->local_size    = frame_size;
++  layout->outbound_size = current_function_outgoing_args_size;
++}
++
++int
++rasc_initial_elimination_offset (int from, int to)
++{
++  int above_frame;
++  int below_frame;
++  struct rasc_stack_layout layout;
++  rasc_get_stack_layout(&layout);
++  
++  /* fp to ap */
++  above_frame = layout.local_size + layout.reg_size;
++  /* sp to fp */
++  below_frame = layout.outbound_size;
++  
++  if (from == ARG_POINTER_REGNUM && to == FRAME_POINTER_REGNUM)
++    return above_frame;
++
++  if (from == ARG_POINTER_REGNUM && to == STACK_POINTER_REGNUM)
++    return above_frame + below_frame;
++
++  if (from == FRAME_POINTER_REGNUM && to == STACK_POINTER_REGNUM)
++    return below_frame;
++
++  gcc_unreachable ();
++}
++
++// 
++// push {r<x>-r14}
++// sub  sp,local_size
++// mov  fp,sp
++// sub  sp,outbound_size
++//
++// push {r<x>-r14}
++// sub  sp,local_size + outbound_size
++
++static void
++emit_subsp(int size)
++{
++  if (size)
++    {
++      rtx insn;
++      insn = gen_subsi3(stack_pointer_rtx, stack_pointer_rtx, GEN_INT(size));
++      insn = emit_insn(insn);
++      RTX_FRAME_RELATED_P (insn) = 1;
++    }
++}
++
++static void
++emit_savearg(int offset, int regno)
++{
++  rtx insn;
++  rtx addr = plus_constant(stack_pointer_rtx, offset);
++  addr = memory_address(SImode, addr);
++
++  insn = gen_rtx_SET (VOIDmode,
++                      gen_rtx_MEM (Pmode, addr),
++                      gen_rtx_REG(SImode, regno));
++  insn = emit_insn(insn);
++  RTX_FRAME_RELATED_P (insn) = 1;
++}
++
++int
++rasc_return_allowed (void)
++{
++  return cfun->machine->return_allowed;
++}
++
++void
++rasc_expand_prologue (void)
++{
++  struct rasc_stack_layout layout;
++
++  rasc_get_stack_layout(&layout);
++
++  if (layout.arg_size)
++    {
++      int i;
++      emit_subsp(layout.arg_size);
++      /* If we have a parameter passed partially in regs and partially in
++         memory, the registers will have been stored to memory already in
++         function.c.  So we only need to do something here for varargs
++         functions.  */
++      if (cfun->machine->n_varargs > 0)
++        for(i = 0; i < layout.arg_size; i += UNITS_PER_WORD)
++            emit_savearg(i,
++               MAX_ARGS_IN_REGISTERS - layout.arg_size / UNITS_PER_WORD
++               + i / UNITS_PER_WORD);
++    }
++
++  if (layout.reg_size)
++    {
++        int i;
++        rtx dwarf, tmp;
++        int nof_reg = LR_REGNUM - layout.first_reg + 1;
++        rtx insn = gen_push(GEN_INT(layout.first_reg));
++        insn = emit_insn(insn);
++        RTX_FRAME_RELATED_P (insn) = 1;
++
++        dwarf = gen_rtx_SEQUENCE (VOIDmode, rtvec_alloc (1 + nof_reg));
++
++        tmp = gen_rtx_SET (VOIDmode, stack_pointer_rtx,
++                           plus_constant (stack_pointer_rtx, -layout.reg_size));
++        RTX_FRAME_RELATED_P (tmp) = 1;
++        XVECEXP (dwarf, 0, 0) = tmp;
++
++        for (i = 0; i < nof_reg; i++) {
++            tmp = gen_rtx_SET (VOIDmode,
++                               gen_frame_mem (SImode,
++                                              plus_constant (stack_pointer_rtx,
++                                                             i * 4)),
++                               gen_rtx_REG(SImode, layout.first_reg + i));
++            RTX_FRAME_RELATED_P (tmp) = 1;
++            XVECEXP (dwarf, 0, i + 1) = tmp;
++        }
++
++        REG_NOTES (insn) = gen_rtx_EXPR_LIST (REG_FRAME_RELATED_EXPR,
++                                              dwarf, REG_NOTES (insn));
++
++      /* lr_needed will be set when for example __builtin_return_addr is used
++         in that case we have to reload lr since push clobbers lr
++         TODO: Handle this better.  Technically lr is stored by the push so
++         rasc_return_addr_rtx should be able to load from this location
++         directly.  However the frame is not laid out when
++         rasc_return_addr_rtx is invoked, so how can we generate the correct
++         stack offset?  */
++      if ( cfun->machine->lr_needed)
++        {
++          rtx addr = plus_constant(stack_pointer_rtx,
++                                   layout.reg_size - UNITS_PER_WORD);
++          addr = memory_address(SImode, addr);
++          insn = gen_rtx_SET (VOIDmode,
++                              gen_rtx_MEM(Pmode, addr),
++                              gen_rtx_REG(SImode, LR_REGNUM));
++          insn=emit_insn(insn);
++          RTX_FRAME_RELATED_P (insn) = 1;
++        }
++    }
++
++  if (frame_pointer_needed)
++    {
++      rtx insn;
++      emit_subsp(layout.local_size);
++      insn = gen_rtx_SET (VOIDmode,
++                          gen_rtx_REG(SImode, FP_REGNUM),
++                          stack_pointer_rtx);
++      insn=emit_insn(insn);
++      RTX_FRAME_RELATED_P (insn) = 1;
++      emit_subsp(layout.outbound_size);
++    }
++  else
++    emit_subsp(layout.local_size+layout.outbound_size);
++
++  if (layout.reg_size && !layout.arg_size)
++    cfun->machine->popr_regs = layout.first_reg;
++  else
++    cfun->machine->popr_regs = 15;
++  cfun->machine->return_allowed =
++    !layout.arg_size
++    && !frame_pointer_needed
++    && (layout.local_size + layout.outbound_size) == 0;
++}
++  
++// 
++// mov  sp,fp
++// add  sp,local_size
++// popr {r<x>-r14}
++//
++// add  sp,local_size + outbound_size
++// popr {r<x>-r14}
++//
++// rts
++
++static void
++emit_addsp(int size)
++{
++  if (size)
++    emit_insn(gen_addsi3(stack_pointer_rtx, stack_pointer_rtx, GEN_INT(size)));
++}
++
++void
++rasc_expand_epilogue (bool is_sibcall_epilogue)
++{
++  struct rasc_stack_layout layout;
++
++  rasc_get_stack_layout(&layout);
++
++  if (frame_pointer_needed)
++    {
++      emit_move_insn(stack_pointer_rtx, gen_rtx_REG(SImode, FP_REGNUM));
++      emit_addsp(layout.local_size);
++    }
++  else
++    emit_addsp(layout.local_size+layout.outbound_size);
++
++  if (layout.reg_size && layout.arg_size)
++    {
++      emit_insn(gen_pop(GEN_INT(layout.first_reg)));
++      emit_addsp(layout.arg_size);
++    }
++  else if (layout.arg_size)
++    emit_addsp(layout.arg_size);
++
++  if (is_sibcall_epilogue)
++    {
++      if (cfun->machine->popr_regs != 15)
++        emit_insn(gen_pop(GEN_INT(cfun->machine->popr_regs)));
++    }
++  else
++    emit_jump_insn (gen_return_internal());
++}
++
++char *
++rasc_emit_return_internal (void)
++{
++  static char pattern[100];
++  if (cfun->machine->popr_regs == 15)
++    sprintf(pattern, "rts");
++  else
++    sprintf(pattern, "popr\tr%d-lr", cfun->machine->popr_regs);
++  return pattern;
++}
++
++static bool rasc_function_ok_for_sibcall (tree a ATTRIBUTE_UNUSED,
++                                          tree b ATTRIBUTE_UNUSED)
++{
++  /* Do sibcall only to functions identified by a symbol.  We do not handle
++     calls through function pointers as they need too much work (the function
++     address must be placed in a register that do not conflict with the
++     parameters to the function, and is not clobbered by the sibcall
++     epilogue).  */
++  return a != NULL;
++}
++
++/* Do any needed setup for a variadic function.  CUM has not been updated
++   for the last named argument which has type TYPE and mode MODE.
++
++   We generate the actual spill instructions during prologue generation.  */
++
++static void
++rasc_setup_incoming_varargs (CUMULATIVE_ARGS *cum, enum machine_mode mode,
++                             tree type, int * pretend_size,
++                             int second_time ATTRIBUTE_UNUSED)
++{
++  CUMULATIVE_ARGS next_cum = *cum;
++  
++  /* Skip the current argument.  */
++  rasc_function_arg_advance(&next_cum, mode, type, 1);
++
++  if (next_cum.reg_count < MAX_ARGS_IN_REGISTERS)
++    {
++      int n = MAX_ARGS_IN_REGISTERS - next_cum.reg_count;
++      *pretend_size = n * UNITS_PER_WORD;
++      cfun->machine->n_varargs = n;
++    }
++}
++
++
++/* A C expression whose value is RTL representing the value of the return
++   address for the frame COUNT steps up from the current frame, after the
++   prologue.  FRAMEADDR is the frame pointer of the COUNT frame, or the frame
++   pointer of the COUNT - 1 frame if `RETURN_ADDR_IN_PREVIOUS_FRAME' is
++   defined.
++
++   The value of the expression must always be the correct address when COUNT is
++   zero, but may be `NULL_RTX' if there is not way to determine the return
++   address of other frames.  */
++
++rtx rasc_return_addr_rtx (int count, rtx frame ATTRIBUTE_UNUSED) {
++  if (count != 0)
++    return const0_rtx;
++  // Tell the prologue handler that lr is needed. 
++  cfun->machine->lr_needed = 1;
++  return get_hard_reg_initial_val (Pmode, LR_REGNUM);
++}
++
++
++/* The literal pool stays with the function.  */
++
++static section *
++rasc_select_rtx_section (enum machine_mode mode ATTRIBUTE_UNUSED,
++                           rtx x ATTRIBUTE_UNUSED,
++                           unsigned HOST_WIDE_INT align ATTRIBUTE_UNUSED)
++{
++  return function_section (current_function_decl);
++}
++
++
++/* Compute a (partial) cost for rtx X.  Return true if the complete
++   cost has been computed, and false if subexpressions should be
++   scanned.  In either case, *TOTAL contains the cost result.  */
++
++static bool
++rasc_rtx_costs (rtx x ATTRIBUTE_UNUSED, int code, int outer_code, int *total)
++{
++  switch (code)
++    {
++    case DIV:
++    case MOD:
++    case UDIV:
++    case UMOD:
++      *total = COSTS_N_INSNS (50);
++      break;
++
++    case NEG:
++      if (outer_code == AND)
++        *total = 0;
++      break;
++
++    case MULT:
++      *total = COSTS_N_INSNS (16);
++      break;
++
++    case CONST:
++      /* CONST is only used to encapsulate CONST_INT etc. */
++      *total = 0;
++      break;
++
++    case CONST_INT:
++        if (((0 <= INTVAL (x)) && (INTVAL (x) < 12)) ||
++            ((-12 <= INTVAL (x)) && (INTVAL (x) < 0)))
++            *total = 0;
++        else
++            *total = 4;
++      return true;
++
++    case LABEL_REF:
++      *total = 4;
++      return true;
++
++    case SYMBOL_REF:
++      *total = 4;
++      return true;
++
++    case MEM:
++      *total = 4;
++      break;
++
++    case CONST_DOUBLE:
++      *total = 8;
++      return true;
++
++    case IF_THEN_ELSE:
++      *total = COSTS_N_INSNS (2);
++      return true;
++
++    case SET:
++      *total = COSTS_N_INSNS (1);
++      break;
++
++    default:
++      break;
++    }
++
++  return false;
++}
++
++/* We give the cost corresponding to how big the instruction will be. */
++static int
++rasc_address_cost (rtx xinsn)
++{
++  while (GET_CODE (xinsn) == SUBREG)
++    xinsn = SUBREG_REG (xinsn);
++
++  /* Base registers. */
++  if (GET_CODE (xinsn) == REG)
++    return 0;
++
++  /* "Register + offset" addressing. */
++  if (GET_CODE (xinsn) == PLUS)
++    {
++      rtx xplus0 = XEXP (xinsn, 0);
++      rtx xplus1 = XEXP (xinsn, 1);
++      enum rtx_code code0;
++      enum rtx_code code1;
++
++      while (GET_CODE (xplus0) == SUBREG)
++        xplus0 = SUBREG_REG (xplus0);
++      code0 = GET_CODE (xplus0);
++
++      while (GET_CODE (xplus1) == SUBREG)
++        xplus1 = SUBREG_REG (xplus1);
++      code1 = GET_CODE (xplus1);
++
++      /* Swap operands if necessary so the register is first. */
++      if (code0 != REG && code1 == REG)
++        {
++          xplus0 = XEXP (xinsn, 1);
++          xplus1 = XEXP (xinsn, 0);
++          code0 = GET_CODE (xplus0);
++          code1 = GET_CODE (xplus1);
++        }
++
++      if (code1 == CONST_INT)
++        {
++            /* Let all constant be cheap -- otherwise gcc adds more
++             * expensive add/sub to get it in range.  This might need
++             * to be re-evaluated when the global cost model has been
++             * better tuned.  */
++            return 0;
++        }
++
++      /* Give label/symbol references slightly higher cost than what is likely
++       * in reality, so that we prefer other alternatives if possible.  */
++      return 4;
++    }
++
++  gcc_unreachable ();
++}
++
++
++/* Worker function for TARGET_RETURN_IN_MEMORY.  */
++
++static bool
++rasc_return_in_memory (tree type, tree fntype ATTRIBUTE_UNUSED)
++{
++  return ((unsigned HOST_WIDE_INT) int_size_in_bytes (type)
++          > 4 * UNITS_PER_WORD);
++}
++
++/* Implement TARGET_SHIFT_TRUNCATION_MASK.  SImode shifts use normal
++  RASC insns and therefore guarantee that the shift count is modulo 64.
++  NOTE: The intent of adding this was to get optimizations similar to
++  those achieved using SHIFT_COUNT_TRUNCATED, but with a different modulo.
++  Currently I haven't been able to confirm any optimization resulting from this. */
++static unsigned HOST_WIDE_INT
++rasc_shift_truncation_mask (enum machine_mode mode)
++{
++  return mode == SImode ? 63 : 0;
++}
++
++static unsigned int
++rasc_section_type_flags (tree decl, const char *name, int reloc)
++{
++  unsigned int flags = default_section_type_flags (decl, name, reloc);
++
++  /* SECTION_OVERRIDE is used to prevent the error ("%J%D causes a section
++     type conflict", decl, decl);  This error is issued e.g. when a function
++     and a global variable are put in the same section.  However, in systems
++     with a shared direct mapped I/D cache you might want to do this to gain
++     cache efficiency.  */
++  if (strncmp(name, ".pool", 5) == 0)
++    flags |= SECTION_OVERRIDE;
++
++  if (strncmp (name, ".rascstack", 7) == 0)
++    {
++      if (decl && TREE_CODE (decl) == VAR_DECL
++          && DECL_INITIAL (decl) == NULL_TREE)
++        flags |= SECTION_BSS;  /* @nobits */
++      else
++        warning (0, "only uninitialized variables can be placed in the "
++                 ".rascstack section");
++    }
++
++  return flags;
++}
++
++/* Try to expand a block move operation to an inlined memcpy.  This function
++   does only expand when it can do a reasonable efficient implementation
++   with regard to both size and speed; it falls back to calling memcpy()
++   for the other cases.  The GCC middle-end does the memory-to-memory
++   expansion governed by MOVE_RATIO before it tries this function, i.e.
++   the block to move is relatively big.
++
++   operands[0] is the destination
++   operands[1] is the source
++   operands[2] is the length
++   operands[3] is the alignment */
++
++int
++rasc_expand_block_move (rtx *operands)
++{
++  rtx src_addr, dst_addr, tmp_hi, tmp_qi;
++  HOST_WIDE_INT bytes, align;
++
++  /* If this is not a fixed size move, just call memcpy.  */
++  if (!optimize || (GET_CODE (operands[2]) != CONST_INT))
++    return 0;
++
++  bytes = INTVAL (operands[2]);
++  align = INTVAL (operands[3]);
++
++  /* Anything to move?  */
++  if (bytes <= 0)
++    return 0;
++
++  /* We do only deal with word-aligned data as other and unknown alignment
++     expand the code too much if we generate efficient code.  */
++  if (align < 4)
++      return 0;
++
++  /* Copy the addresses to a new register.  This is needed as we will
++     modify the value.  */
++  dst_addr = gen_reg_rtx (Pmode);
++  emit_insn (gen_rtx_SET (VOIDmode, dst_addr,
++                          force_reg (Pmode, XEXP (operands[0], 0))));
++  src_addr = gen_reg_rtx (Pmode);
++  emit_insn (gen_rtx_SET (VOIDmode, src_addr,
++                          force_reg (Pmode, XEXP (operands[1], 0))));
++
++  /* Handle the part that can be copied one word at a time.  */
++  if (bytes >= 4)
++    {
++        rtx iter, label, cond, if_then_else;
++
++      iter = gen_reg_rtx (SImode);
++      emit_insn (gen_rtx_SET (VOIDmode, iter, GEN_INT (bytes / 4)));
++
++      label = gen_label_rtx ();
++      emit_label (label);
++
++      emit_insn (gen_rtx_SET (VOIDmode, gen_rtx_MEM (SImode, dst_addr),
++                              gen_rtx_MEM (SImode, src_addr)));
++      emit_insn(gen_addsi3(src_addr, src_addr, GEN_INT (4)));
++      emit_insn(gen_addsi3(dst_addr, dst_addr, GEN_INT (4)));
++
++      emit_insn(gen_subsi3(iter, iter, GEN_INT (1)));
++      cond = gen_rtx_fmt_ee (NE, VOIDmode, iter, GEN_INT (0));
++      if_then_else = gen_rtx_IF_THEN_ELSE (VOIDmode, cond,
++                                           gen_rtx_LABEL_REF (VOIDmode, label),
++                                           pc_rtx);
++      emit_jump_insn (gen_rtx_SET (VOIDmode, pc_rtx, if_then_else));
++    }
++
++  /* Handle the remaining non-word sized part of the data.  We load the
++     values before storing them in order to prevent pipe stalls, as GCC
++     does not seem to dare move the loads over the stores.  */
++  tmp_hi = tmp_qi = NULL;
++  if (bytes & 2)
++    {
++      tmp_hi = gen_reg_rtx (HImode);
++      emit_insn (gen_rtx_SET (VOIDmode, tmp_hi,
++                              gen_rtx_MEM (HImode, src_addr)));
++      emit_insn (gen_addsi3(src_addr, src_addr, GEN_INT (2)));
++    }
++  if (bytes & 1)
++    {
++        tmp_qi = gen_reg_rtx (QImode);
++        emit_insn (gen_rtx_SET (VOIDmode, tmp_qi,
++                                gen_rtx_MEM (QImode, src_addr)));
++    }
++  if (tmp_hi != NULL)
++    {
++      emit_insn (gen_rtx_SET (VOIDmode, gen_rtx_MEM (HImode, dst_addr),
++                              tmp_hi));
++      emit_insn(gen_addsi3(dst_addr, dst_addr, GEN_INT (2)));
++    }
++  if (tmp_qi != NULL)
++    emit_insn (gen_rtx_SET (VOIDmode, gen_rtx_MEM (QImode, dst_addr), tmp_qi));
++
++  return 1;
++}
++
++int rasc_expand_block_set (rtx *operands)
++{
++    rtx dst_addr, val;
++  HOST_WIDE_INT bytes, align, value;
++
++  /* If this is not a fixed size/value set, just call memset.  */
++  if (!optimize ||
++      (GET_CODE (operands[1]) != CONST_INT) ||
++      (GET_CODE (operands[2]) != CONST_INT))
++    return 0;
++
++  bytes = INTVAL (operands[1]);
++  value = INTVAL (operands[2]);
++  align = INTVAL (operands[3]);
++
++  /* Anything to set?  */
++  if (bytes <= 0)
++    return 0;
++
++  /* We do only deal with word-aligned data as other and unknown alignment
++     expand the code too much if we generate efficient code.  */
++  if (align < 4)
++      return 0;
++
++  /* Duplicate the byte over a full word.  */
++  value = value & 0xff;
++  value = (value << 8) | value;
++  value = (value << 16) | value;
++
++  /* Copy the addresses to a new register.  This is needed as we will
++     modify the value.  */
++  dst_addr = gen_reg_rtx (Pmode);
++  emit_insn (gen_rtx_SET (VOIDmode, dst_addr,
++                          force_reg (Pmode, XEXP (operands[0], 0))));
++
++  val = gen_reg_rtx (SImode);
++  emit_insn (gen_rtx_SET (VOIDmode, val, GEN_INT (value)));
++
++  /* Handle the part that can be copied one word at a time.  */
++  if (bytes >= 4)
++    {
++      rtx iter, label, cond, if_then_else;
++
++      iter = gen_reg_rtx (SImode);
++      emit_insn (gen_rtx_SET (VOIDmode, iter, GEN_INT (bytes / 4)));
++
++      label = gen_label_rtx ();
++      emit_label (label);
++
++      emit_insn (gen_rtx_SET (VOIDmode, gen_rtx_MEM (SImode, dst_addr), val));
++      emit_insn(gen_addsi3(dst_addr, dst_addr, GEN_INT (4)));
++
++      emit_insn(gen_subsi3(iter, iter, GEN_INT (1)));
++      cond = gen_rtx_fmt_ee (NE, VOIDmode, iter, GEN_INT (0));
++      if_then_else = gen_rtx_IF_THEN_ELSE (VOIDmode, cond,
++                                           gen_rtx_LABEL_REF (VOIDmode, label),
++                                           pc_rtx);
++      emit_jump_insn (gen_rtx_SET (VOIDmode, pc_rtx, if_then_else));
++    }
++
++  /* Handle the remaining non-word sized part of the data.  */
++  if (bytes & 2)
++    {
++      emit_insn (gen_rtx_SET (VOIDmode, gen_rtx_MEM (HImode, dst_addr),
++                              gen_lowpart (HImode, val)));
++      emit_insn(gen_addsi3(dst_addr, dst_addr, GEN_INT (2)));
++    }
++  if (bytes & 1)
++    emit_insn (gen_rtx_SET (VOIDmode, gen_rtx_MEM (QImode, dst_addr),
++                            gen_lowpart (QImode, val)));
++
++  return 1;
++}
++
++#include "gt-rasc.h"
+diff --git a/gcc/config/rasc/rasc.h b/gcc/config/rasc/rasc.h
+new file mode 100644
+--- /dev/null
++++ b/gcc/config/rasc/rasc.h
+@@ -0,0 +1,750 @@
++/* Definitions of target machine for GNU compiler,
++   for RASC Processor. */
++/*
++ *  Copyright (C) 2007, 2008 ARM
++ *
++ * This program is free software; you can redistribute it and/or modify
++ * it under the terms of the GNU General Public License version 2 as
++ * published by the Free Software Foundation.
++ *
++ * This program is distributed in the hope that it will be useful,
++ * but WITHOUT ANY WARRANTY; without even the implied warranty of
++ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++ * GNU General Public License for more details.
++ *
++ * You should have received a copy of the GNU General Public License
++ * along with this program; if not, see http://www.gnu.org/licenses/.
++ *
++ */
++
++/* Standard GCC variables that we reference.  */
++extern int current_function_calls_alloca;
++extern int target_flags;
++extern int optimize;
++
++/* External variables defined in rasc.c.  */
++
++#define OVERRIDE_OPTIONS override_options ()
++
++/* Target CPU builtins.  */
++#define TARGET_CPU_CPP_BUILTINS()                                       \
++  do {                                                                  \
++    builtin_assert ("cpu=rasc");                                        \
++    builtin_assert ("machine=rasc");                                    \
++    builtin_define ("__rasc__");                                        \
++    builtin_define ("__RASC__");                                        \
++  } while (0)
++
++#define CPP_SPEC " %(subtarget_cpp_spec) "
++
++#ifndef SUBTARGET_CPP_SPEC
++#define SUBTARGET_CPP_SPEC ""
++#endif
++
++#define EXTRA_SPECS                                                     \
++  { "subtarget_cpp_spec", SUBTARGET_CPP_SPEC },
++
++/* Show we can debug even without a frame pointer.  */
++#define CAN_DEBUG_WITHOUT_FP
++
++
++/* Target machine storage layout */
++
++/* Define this if most significant bit is lowest numbered
++   in instructions that operate on numbered bit-fields.  */
++#define BITS_BIG_ENDIAN  0
++
++/* Define this if most significant byte of a word is the lowest numbered.  */
++#define BYTES_BIG_ENDIAN 0
++
++/* Define this if most significant word of a multiword number is the lowest.  */
++#define WORDS_BIG_ENDIAN 0
++
++#define MAX_BITS_PER_WORD 32
++
++/* Width of a word, in units (bytes).  */
++#define UNITS_PER_WORD 4
++#define MIN_UNITS_PER_WORD 4
++
++/* Width of a floating point register.  */
++#define UNITS_PER_FPREG 4
++
++/* Size in bits of various types on the target machine.  */
++#define INT_TYPE_SIZE 32
++#define SHORT_TYPE_SIZE 16
++#define LONG_TYPE_SIZE 32
++#define LONG_LONG_TYPE_SIZE 64
++#define FLOAT_TYPE_SIZE 32
++#define DOUBLE_TYPE_SIZE 64
++#define LONG_DOUBLE_TYPE_SIZE 64
++
++/* Allocation boundary (in *bits*) for storing pointers in memory.  */
++#define POINTER_BOUNDARY 32
++
++/* Allocation boundary (in *bits*) for storing arguments in argument list.  */
++#define PARM_BOUNDARY 32
++
++/* Allocation boundary (in *bits*) for the code of a function.  */
++#define FUNCTION_BOUNDARY 8
++
++/* Alignment of field after 'int : 0' in a structure.  */
++#define EMPTY_FIELD_BOUNDARY 32
++
++/* Every structure's size must be a multiple of this.  */
++#define STRUCTURE_SIZE_BOUNDARY 8
++
++/* There is no point aligning anything to a rounder boundary than this.  */
++#define BIGGEST_ALIGNMENT 32
++
++/* Set this nonzero if move instructions will actually fail to work
++   when given unaligned data.  */
++#define STRICT_ALIGNMENT 1
++
++/* Promote integer modes smaller than a word to SImode.  Set UNSIGNEDP
++   for QImode and HImode, since we cannot do sign extension in the load
++   instruction.  */
++#define PROMOTE_MODE(MODE, UNSIGNEDP, TYPE)                             \
++  do {                                                                  \
++    if (GET_MODE_CLASS (MODE) == MODE_INT                               \
++        && GET_MODE_SIZE (MODE) < UNITS_PER_WORD)                       \
++      {                                                                 \
++        if ((MODE) == QImode || (MODE) == HImode)                       \
++          (UNSIGNEDP) = 1;                                              \
++        (MODE) = SImode;                                                \
++      }                                                                 \
++  } while (0)
++
++/* Imitate the way many other C compilers handle alignment of
++   bitfields and the structures that contain them.  */
++#define PCC_BITFIELD_TYPE_MATTERS 1
++
++/* Align constructors to at least a word boundary.
++   The typical use of this macro is to increase alignment for string
++   constants to be word aligned so that 'strcpy' calls that copy
++   constants can be done inline.  */
++#define CONSTANT_ALIGNMENT(EXP, ALIGN)                                  \
++  ((TREE_CODE (EXP) == CONSTRUCTOR)                                     \
++   && (ALIGN) < BITS_PER_WORD                                           \
++        ? BITS_PER_WORD                                                 \
++        : (ALIGN))
++
++/* Align arrays, unions and records to at least a word boundary.
++   One use of this macro is to increase alignment of medium-size
++   data to make it all fit in fewer cache lines.  Another is to
++   cause character arrays to be word-aligned so that 'strcpy' calls
++   that copy constants to character arrays can be done inline.  */
++#undef DATA_ALIGNMENT
++#define DATA_ALIGNMENT(TYPE, ALIGN)                                     \
++  ((((ALIGN) < BITS_PER_WORD)                                           \
++    && (TREE_CODE (TYPE) == ARRAY_TYPE                                  \
++        || TREE_CODE (TYPE) == UNION_TYPE                               \
++        || TREE_CODE (TYPE) == RECORD_TYPE)) ? BITS_PER_WORD : (ALIGN))
++
++/* Operations between registers always perform the operation
++   on the full register even if a narrower mode is specified.  */
++#define WORD_REGISTER_OPERATIONS
++
++/* rasc loads are zero-extended by default.  */
++#define LOAD_EXTEND_OP(MODE) ZERO_EXTEND
++
++/* Standard register usage.  */
++
++/* Number of actual hardware registers + fake register.  */
++#define FIRST_PSEUDO_REGISTER 17
++
++/* 1 for registers that have pervasive standard uses
++   and are not available for the register allocator.  */
++#define FIXED_REGISTERS                                                 \
++{                                                                       \
++  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1,                       \
++  1                                                                     \
++}
++
++/* 1 for registers not available across function calls.
++   These must include the FIXED_REGISTERS and also any
++   registers that can be used without being saved.
++   The latter must include the registers where values are returned
++   and the register where structure-value addresses are passed.
++   Aside from that, you can include as many other registers as you like.  */
++#define CALL_USED_REGISTERS                                             \
++{                                                                       \
++  1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1,                       \
++  1                                                                     \
++}
++
++/* Allocate r0 through r4 in reverse order since r4 is least likely
++   to contain a function parameter; in addition results are returned
++   in r0.  */
++#define REG_ALLOC_ORDER                                                 \
++{                                                                       \
++   4,  3,  2,  1,  0, 14, 13, 12, 11, 10,  9,  8,  7,  6,  5, 15,       \
++  16                                                                    \
++}
++
++/* The LR (r14) is marked as "not available across function call" which
++   the register renamer interprets as it can safely be renamed to at any
++   time.  But in reality, it cannot be used unless it has been saved by the
++   prologue.  */
++#define HARD_REGNO_RENAME_OK(SRC, DST) \
++  (GP_REG_P(DST) && (((DST) != LR_REGNUM) || regs_ever_live[LR_REGNUM]))
++
++/* Internal macros to classify a register number.  */
++
++/* 16 general registers (+ fake_argp register not included in the range). */
++#define GP_REG_FIRST       0
++#define GP_REG_LAST       15
++#define GP_FAKE_REG_ARGP  16
++#define GP_REG_NUM        (GP_REG_LAST - GP_REG_FIRST + 1)
++
++#define GP_REG_P(REGNO) (((unsigned) ((REGNO) - GP_REG_FIRST) < GP_REG_NUM) \
++                         || REGNO == GP_FAKE_REG_ARGP)
++
++/* Return number of consecutive hard regs needed starting at reg REGNO
++   to hold something of mode MODE.  */
++#define HARD_REGNO_NREGS(REGNO, MODE)                                   \
++  ((GET_MODE_SIZE (MODE) + UNITS_PER_WORD - 1) / UNITS_PER_WORD)
++
++/* Value is 1 if hard register REGNO can hold a value of machine-mode MODE.
++   Avoid r4 for DImode, as DImode need two adjacent registers, and spilling
++   over to r5 forces the whole range r5-r14 to be pushed on the stack.  */
++#define HARD_REGNO_MODE_OK(REGNO, MODE)                                 \
++  (GP_REG_P(REGNO)                                                      \
++   && ((MODE) != V8HImode)                                              \
++   && !((MODE) == DImode && (REGNO) == (GP_REG_FIRST + 4)))
++
++/* A C expression that is nonzero if a value of mode MODE1 is accessible
++   in mode MODE2 without copying.  */
++#define MODES_TIEABLE_P(MODE1, MODE2) \
++  ((MODE1) != V8HImode && (MODE2) != V8HImode)
++
++/* Register to use for pushing function arguments.  */
++#define STACK_POINTER_REGNUM (GP_REG_FIRST + 15)
++
++/* The register number of the frame pointer register, which is used to
++   access automatic variables in the stack frame. */
++#define FRAME_POINTER_REGNUM (GP_REG_FIRST + 13)
++
++/* A C expression which is nonzero if a function must have and use a frame
++   pointer.  This expression is evaluated in the reload pass.  If its value is
++   nonzero the function will have a frame pointer.
++
++   The expression can in principle examine the current function and decide
++   according to the facts, but on most machines the constant 0 or the constant
++   1 suffices.  Use 0 when the machine allows code to be generated with no
++   frame pointer, and doing so saves some time or space.  Use 1 when there is
++   no possible advantage to avoiding a frame pointer.
++
++   In certain cases, the compiler does not know how to produce valid code
++   without a frame pointer.  The compiler recognizes those cases and
++   automatically gives the function a frame pointer regardless of what
++   `FRAME_POINTER_REQUIRED' says.  You don't need to worry about them.
++
++   In a function that does not require a frame pointer, the frame pointer
++   register can be allocated for ordinary usage, unless you mark it as a fixed
++   register.  See `FIXED_REGISTERS' for more information.  */
++#define FRAME_POINTER_REQUIRED  0
++
++/* Base register for access to arguments of the function.  This is later
++   eliminated to the frame pointer or stack pointer.  */
++#define ARG_POINTER_REGNUM (GP_FAKE_REG_ARGP)
++
++/* Define the classes of registers for register constraints in the
++   machine description.  */
++enum reg_class
++{
++  NO_REGS,                      /* no registers in set */
++  SP_REGS,                      /* sp register */
++  HR_REGS,                      /* integer registers except lr and sp */
++  GR_REGS,                      /* integer registers except sp */
++  AR_REGS,                      /* all integer registers */
++  ALL_REGS,                     /* all registers */
++  LIM_REG_CLASSES               /* max value + 1 */
++};
++
++#define N_REG_CLASSES (int) LIM_REG_CLASSES
++
++#define GENERAL_REGS AR_REGS
++
++/* An initializer containing the names of the register classes as C
++   string constants.  These names are used in writing some of the
++   debugging dumps.  */
++#define REG_CLASS_NAMES                                                 \
++{                                                                       \
++  "NO_REGS",                                                            \
++  "SP_REGS",                                                            \
++  "HR_REGS",                                                            \
++  "GR_REGS",                                                            \
++  "AR_REGS",                                                            \
++  "ALL_REGS"                                                            \
++}
++
++/* Contents of the register classes.  The Nth integer specifies the
++   contents of class N.  The way the integer MASK is interpreted is
++   that register R is in the class if 'MASK & (1 << R)' is 1.  */
++#define REG_CLASS_CONTENTS                                             \
++{                                                                      \
++  { 0x00000000}, /* no registers */                                    \
++  { 0x00008000}, /* sp registers */                                    \
++  { 0x00003fff}, /* r0-r13 */                                          \
++  { 0x00007fff}, /* general-purpose registers */                       \
++  { 0x0001ffff}, /* integer registers */                               \
++  { 0x0001ffff}  /* all registers */                                   \
++}
++
++/* A C expression whose value is a register class containing hard
++   register REGNO.  In general there is more that one such class;
++   choose a class which is "minimal", meaning that no smaller class
++   also contains the register.  */
++extern const enum reg_class rasc_regno_to_class[FIRST_PSEUDO_REGISTER];
++
++#define REGNO_REG_CLASS(REGNO) rasc_regno_to_class[ (REGNO) ]
++
++/* Use the rasc AR register file for base registers.
++   No index registers.  */
++#define BASE_REG_CLASS AR_REGS
++#define INDEX_REG_CLASS NO_REGS
++
++#define PREFERRED_RELOAD_CLASS(X, CLASS) \
++  (((CLASS) == SP_REGS || (CLASS) == AR_REGS) ? GR_REGS : (CLASS))
++
++/* Return the maximum number of consecutive registers
++   needed to represent mode MODE in a register of class CLASS.  */
++#define CLASS_UNITS(mode, size)                                         \
++  ((GET_MODE_SIZE (mode) + (size) - 1) / (size))
++
++#define CLASS_MAX_NREGS(CLASS, MODE)                                    \
++  (CLASS_UNITS (MODE, UNITS_PER_WORD))
++
++/* It is as good or better to call a constant function address than to
++   call an address kept in a register (since the register version is
++   slower due to an extra load to set up the register and usually need
++   one extra register being saved on the stack.  And this extra work often
++   makes the resulting code bigger too).  */
++#define NO_FUNCTION_CSE 1
++
++
++/* Stack layout; function entry, exit and calling.  */
++
++#define STACK_GROWS_DOWNWARD
++
++/* Offset within stack frame to start allocating local variables at.  */
++#define STARTING_FRAME_OFFSET 0
++
++/* The ARG_POINTER and FRAME_POINTER are not real rasc registers, so
++   they are eliminated to either the stack pointer or frame pointer.  */
++#define ELIMINABLE_REGS                                                 \
++{{ ARG_POINTER_REGNUM,          STACK_POINTER_REGNUM},  \
++ { ARG_POINTER_REGNUM,          FRAME_POINTER_REGNUM},  \
++ { FRAME_POINTER_REGNUM,        STACK_POINTER_REGNUM}}
++
++#define CAN_ELIMINATE(FROM, TO) 1
++
++/* Specify the initial difference between the specified pair of registers.  */
++#define INITIAL_ELIMINATION_OFFSET(FROM, TO, OFFSET) \
++  OFFSET = rasc_initial_elimination_offset(FROM, TO)
++
++/* If defined, the maximum amount of space required for outgoing
++   arguments will be computed and placed into the variable
++   'current_function_outgoing_args_size'.  No space will be pushed
++   onto the stack for each call; instead, the function prologue
++   should increase the stack frame size by this amount.  */
++#define ACCUMULATE_OUTGOING_ARGS 1
++
++/* Offset from the argument pointer register to the first argument's
++   address.  On some machines it may depend on the data type of the
++   function.  If 'ARGS_GROW_DOWNWARD', this is the offset to the
++   location above the first argument's address.  */
++#define FIRST_PARM_OFFSET(FNDECL) 0
++
++/* Align stack frames on 32 bits for rasc.  */
++#define STACK_BOUNDARY 32
++
++/* Functions do not pop arguments off the stack.  */
++#define RETURN_POPS_ARGS(FUNDECL, FUNTYPE, SIZE) 0
++
++#define MAX_ARGS_IN_REGISTERS 5
++
++/* Symbolic macros for the registers used to return integer, floating
++   point, and values of coprocessor and user-defined modes.  */
++#define GP_RETURN (GP_REG_FIRST + 0)
++#define GP_OUTGOING_RETURN (GP_REG_FIRST + 0)
++
++/* Symbolic macros for the first/last argument registers.  */
++#define GP_ARG_FIRST (GP_REG_FIRST + 0)
++#define GP_ARG_LAST  (GP_REG_FIRST + MAX_ARGS_IN_REGISTERS - 1)
++#define GP_OUTGOING_ARG_FIRST (GP_REG_FIRST + 0)
++#define GP_OUTGOING_ARG_LAST  (GP_REG_FIRST + MAX_ARGS_IN_REGISTERS - 1)
++
++/* Register in which the static-chain is passed to a function. 
++   We use the first register after the argument registers, hence a
++   low as possible register. This register will not be pushed in
++   the function prologue if the function is a nested function */
++#define STATIC_CHAIN_REGNUM (GP_REG_FIRST + MAX_ARGS_IN_REGISTERS)
++
++
++/* Don't worry about compatibility with PCC.  */
++#define DEFAULT_PCC_STRUCT_RETURN 0
++
++/* Define how to find the value returned by a library function
++   assuming the value has mode MODE.  Because we have defined
++   TARGET_PROMOTE_FUNCTION_RETURN that returns true, we have to
++   perform the same promotions as PROMOTE_MODE.  */
++#define RASC_LIBCALL_VALUE(MODE, OUTGOINGP)                             \
++  gen_rtx_REG ((GET_MODE_CLASS (MODE) == MODE_INT                       \
++                && GET_MODE_SIZE (MODE) < UNITS_PER_WORD)               \
++               ? SImode : (MODE),                                       \
++               OUTGOINGP ? GP_OUTGOING_RETURN : GP_RETURN)
++
++#define LIBCALL_VALUE(MODE)                                             \
++  RASC_LIBCALL_VALUE ((MODE), 0)
++
++#define LIBCALL_OUTGOING_VALUE(MODE)                                    \
++  RASC_LIBCALL_VALUE ((MODE), 1)
++
++/* Define how to find the value returned by a function.
++   VALTYPE is the data type of the value (as a tree).
++   If the precise function being called is known, FUNC is its FUNCTION_DECL;
++   otherwise, FUNC is 0.  */
++#define RASC_FUNCTION_VALUE(VALTYPE, FUNC, OUTGOINGP)                   \
++  gen_rtx_REG ((INTEGRAL_TYPE_P (VALTYPE)                               \
++                && TYPE_PRECISION (VALTYPE) < BITS_PER_WORD)            \
++               ? SImode: TYPE_MODE (VALTYPE),                           \
++               OUTGOINGP ? GP_OUTGOING_RETURN : GP_RETURN)
++
++#define FUNCTION_VALUE(VALTYPE, FUNC)                                   \
++  RASC_FUNCTION_VALUE (VALTYPE, FUNC, 0)
++
++#define FUNCTION_OUTGOING_VALUE(VALTYPE, FUNC)                          \
++  RASC_FUNCTION_VALUE (VALTYPE, FUNC, 1)
++
++/* A C expression that is nonzero if REGNO is the number of a hard
++   register in which the values of called function may come back.  A
++   register whose use for returning values is limited to serving as
++   the second of a pair (for a value of type 'double', say) need not
++   be recognized by this macro.  If the machine has register windows,
++   so that the caller and the called function use different registers
++   for the return value, this macro should recognize only the caller's
++   register numbers.  */
++#define FUNCTION_VALUE_REGNO_P(N)                                       \
++  ((N) == GP_RETURN)
++
++/* A C expression that is nonzero if REGNO is the number of a hard
++   register in which function arguments are sometimes passed.  This
++   does *not* include implicit arguments such as the static chain and
++   the structure-value address.  On many machines, no registers can be
++   used for this purpose since all function arguments are pushed on
++   the stack.  */
++#define FUNCTION_ARG_REGNO_P(N)                                         \
++  (/* (N) >= GP_OUTGOING_ARG_FIRST && */ (N) <= GP_OUTGOING_ARG_LAST)
++
++typedef struct rasc_args
++{
++  int reg_count;   /* Number of argument words so far */
++} CUMULATIVE_ARGS;
++
++#define INIT_CUMULATIVE_ARGS(CUM, FNTYPE, LIBNAME, INDIRECT, N_NAMED_ARGS) \
++  rasc_init_cumulative_args (&CUM)
++
++/* Update the data in CUM to advance over an argument
++   of mode MODE and data type TYPE.
++   (TYPE is null for libcalls where that information may not be available.)  */
++#define FUNCTION_ARG_ADVANCE(CUM, MODE, TYPE, NAMED)                    \
++  rasc_function_arg_advance (&CUM, MODE, TYPE, NAMED)
++
++#define FUNCTION_ARG(CUM, MODE, TYPE, NAMED) \
++  rasc_function_arg (&CUM, MODE, TYPE, NAMED)
++
++/* Profiling RASC code is typically done with the built-in profiling
++   feature of the RASC emulator.  Profiling code on a real (i.e.,
++   non-simulated) RASC processor is currently not supported.  */
++
++#define NO_PROFILE_COUNTERS     1
++#define FUNCTION_PROFILER(FILE, LABELNO)                                \
++  do {                                                                  \
++  } while (0)
++
++/* Stack pointer value doesn't matter at exit.  */
++#define EXIT_IGNORE_STACK 1
++
++/* Output assembler code for a block containing the constant parts
++   of a trampoline, leaving space for the variable parts.  */
++/* NOTE: lpc r14, +8.  Coded as bytes to prevent relaxation. */
++#define TRAMPOLINE_TEMPLATE(STREAM) \
++  do {                                                                  \
++    fprintf(STREAM, "    sub     sp,8\n");                              \
++    fprintf(STREAM, "    st      r%d,[sp]\n", STATIC_CHAIN_REGNUM);     \
++    fprintf(STREAM, "    st      r14,[sp,4]\n");                        \
++    fprintf(STREAM, "    .byte   0x53, 0xfe, 8, 0\n");                  \
++    fprintf(STREAM, "    ld      r%d,[r14,8]\n", STATIC_CHAIN_REGNUM);  \
++    fprintf(STREAM, "    ld      r14,[r14,12]\n");                      \
++    fprintf(STREAM, "    jsr     r14\n");                               \
++    fprintf(STREAM, "    ld      r%d,[sp]\n", STATIC_CHAIN_REGNUM);     \
++    fprintf(STREAM, "    ld      r14,[sp,4]\n");                        \
++    fprintf(STREAM, "    add     sp,8\n");                              \
++    fprintf(STREAM, "    rts\n");                                       \
++    fprintf(STREAM, "    .long   0 // chain\n");                        \
++    fprintf(STREAM, "    .long   0 // func\n");                         \
++  } while (0)
++
++/* Size in bytes of the trampoline, as an integer.  */
++#define TRAMPOLINE_SIZE 32
++
++/* Alignment required for trampolines, in bits.  */
++#define TRAMPOLINE_ALIGNMENT 32
++
++/* A C statement to initialize the variable parts of a trampoline.  */
++/* NOTE: No I/D-cache sync. Will fail in a system with separate I and D cache */
++#define INITIALIZE_TRAMPOLINE(ADDR,FUNC,CHAIN) \
++  do {                                                                      \
++    emit_move_insn (gen_rtx_MEM (SImode, plus_constant (ADDR, 24)), CHAIN); \
++    emit_move_insn (gen_rtx_MEM (SImode, plus_constant (ADDR, 28)), FUNC);  \
++  } while (0)
++
++
++/* A C expression whose value is RTL representing the value of the
++   return address for the frame COUNT steps up from the current
++   frame, after the prologue.  */
++#define RETURN_ADDR_RTX(count,frame) rasc_return_addr_rtx(count,frame)
++
++/* Pick up the return address upon entry to a procedure.  Used for
++   dwarf2 unwind information.  This also enables the table driven
++   mechanism.  */
++#define INCOMING_RETURN_ADDR_RTX    gen_rtx_REG (Pmode, LR_REGNUM)
++#define DWARF_FRAME_RETURN_COLUMN   DWARF_FRAME_REGNUM (LR_REGNUM)
++
++/* Addressing modes, and classification of registers for them.  */
++
++/* C expressions which are nonzero if register number NUM is suitable
++   for use as a base or index register in operand addresses.  It may
++   be either a suitable hard register or a pseudo register that has
++   been allocated such a hard register. The difference between an
++   index register and a base register is that the index register may
++   be scaled.  */
++
++#define REGNO_OK_FOR_BASE_P(NUM) \
++  (GP_REG_P (NUM) || GP_REG_P ((unsigned) reg_renumber[NUM]))
++
++#define REGNO_OK_FOR_INDEX_P(NUM) 0
++
++/* C expressions that are nonzero if X (assumed to be a `reg' RTX) is
++   valid for use as a base or index register.  For hard registers, it
++   should always accept those which the hardware permits and reject
++   the others.  Whether the macro accepts or rejects pseudo registers
++   must be controlled by `REG_OK_STRICT'.  This usually requires two
++   variant definitions, of which `REG_OK_STRICT' controls the one
++   actually used. The difference between an index register and a base
++   register is that the index register may be scaled.  */
++
++#ifdef REG_OK_STRICT
++
++#define REG_OK_FOR_INDEX_P(X) 0
++#define REG_OK_FOR_BASE_P(X) \
++  REGNO_OK_FOR_BASE_P (REGNO (X))
++
++#else /* !REG_OK_STRICT */
++
++#define REG_OK_FOR_INDEX_P(X) 0
++#define REG_OK_FOR_BASE_P(X) \
++  ((REGNO (X) >= FIRST_PSEUDO_REGISTER) || (GP_REG_P (REGNO (X))))
++
++#endif /* !REG_OK_STRICT */
++
++/* Maximum number of registers that can appear in a valid memory address.  */
++#define MAX_REGS_PER_ADDRESS 1
++
++/* Identify valid rasc addresses.  */
++#define GO_IF_LEGITIMATE_ADDRESS(MODE, ADDR, LABEL)                     \
++  do {                                                                  \
++    rtx xinsn = (ADDR);                                                 \
++                                                                        \
++    while (GET_CODE (xinsn) == SUBREG)                                  \
++      xinsn = SUBREG_REG (xinsn);                                       \
++                                                                        \
++    /* Allow base registers.  */                                        \
++    if (GET_CODE (xinsn) == REG && REG_OK_FOR_BASE_P (xinsn))           \
++      goto LABEL;                                                       \
++                                                                        \
++    /* Check for "register + offset" addressing.  */                    \
++    if (GET_CODE (xinsn) == PLUS)                                       \
++      {                                                                 \
++        rtx xplus0 = XEXP (xinsn, 0);                                   \
++        rtx xplus1 = XEXP (xinsn, 1);                                   \
++        enum rtx_code code0;                                            \
++        enum rtx_code code1;                                            \
++                                                                        \
++        while (GET_CODE (xplus0) == SUBREG)                             \
++          xplus0 = SUBREG_REG (xplus0);                                 \
++        code0 = GET_CODE (xplus0);                                      \
++                                                                        \
++        while (GET_CODE (xplus1) == SUBREG)                             \
++          xplus1 = SUBREG_REG (xplus1);                                 \
++        code1 = GET_CODE (xplus1);                                      \
++                                                                        \
++        /* Swap operands if necessary so the register is first.  */     \
++        if (code0 != REG && code1 == REG)                               \
++          {                                                             \
++            xplus0 = XEXP (xinsn, 1);                                   \
++            xplus1 = XEXP (xinsn, 0);                                   \
++            code0 = GET_CODE (xplus0);                                  \
++            code1 = GET_CODE (xplus1);                                  \
++          }                                                             \
++                                                                        \
++        if (code0 == REG && REG_OK_FOR_BASE_P (xplus0)                  \
++            && CONSTANT_P (xplus1))                                     \
++          {                                                             \
++              /* Permit non-negative integer constants (negative   */   \
++              /* constants bloats the binary too much, and the     */   \
++              /* loop optimizers creates such if permitted).       */   \
++              if (code1 == CONST_INT && INTVAL (xplus1) >= 0)           \
++                goto LABEL;                                             \
++                                                                        \
++              /* Permit negative integer constants if it seems     */   \
++              /* to be a HW address (their absolute values are     */   \
++              /* big enough that the loop optimizers will not      */   \
++              /* try to create them even if they are permitted).   */   \
++              if (code1 == CONST_INT &&                                 \
++                  (INTVAL (xplus1) & 0xff800000) != 0xff800000)         \
++                goto LABEL;                                             \
++                                                                        \
++              /* Permit non-integer constant index (i.e. labels),  */   \
++              /* as this generates better code when indexing       */   \
++              /* in constant arrays.                               */   \
++              if (code1 != CONST_INT)                                   \
++                goto LABEL;                                             \
++          }                                                             \
++      }                                                                 \
++  } while (0)
++
++/* A C expression that is 1 if the RTX X is a constant which is a
++   valid address.  */
++#define CONSTANT_ADDRESS_P(X)  CONSTANT_P (X)
++
++/* Nonzero if the constant value X is a legitimate general operand.
++   It is given that X satisfies CONSTANT_P or is a CONST_DOUBLE.  */
++#define LEGITIMATE_CONSTANT_P(X) 1
++
++/* Go to LABEL if ADDR (a legitimate address expression)
++   has an effect that depends on the machine mode it is used for.  */
++#define GO_IF_MODE_DEPENDENT_ADDRESS(ADDR, LABEL)                       \
++  do {                                                                  \
++  } while (0)
++
++/* Specify the machine mode that this machine uses
++   for the index in the tablejump instruction.  */
++#define CASE_VECTOR_MODE (SImode)
++
++/* Define this as 1 if 'char' should by default be signed; else as 0.  */
++#define DEFAULT_SIGNED_CHAR 0
++
++/* Max number of bytes we can move from memory to memory
++   in one reasonably fast instruction.  */
++#define MOVE_MAX 4
++#define MAX_MOVE_MAX 4
++
++/* Prefer word-sized loads.  */
++#define SLOW_BYTE_ACCESS 1
++
++/* Value is 1 if truncating an integer of INPREC bits to OUTPREC bits
++   is done just by pretending it is already truncated.  */
++#define TRULY_NOOP_TRUNCATION(OUTPREC, INPREC) 1
++
++/* Specify the machine mode that pointers have.
++   After generation of rtl, the compiler makes no further distinction
++   between pointers and any other objects of this machine mode.  */
++#define Pmode SImode
++
++/* A function address in a call instruction is a word address (for
++   indexing purposes) so give the MEM rtx a words's mode.  */
++#define FUNCTION_MODE SImode
++
++/* Inline memory-to-memory move and clear memory operations as long as the
++   resulting code is smaller than a call to memcpy/memset or inlining of an
++   opencoded version (note that we usually save some instruction by not
++   calling memcpy, i.e. since memcpy will clobber r0-r4).  */
++#define MOVE_RATIO  5
++#define CLEAR_RATIO 5
++
++
++/* Control the assembler format that we output.  */
++
++/* How to refer to registers in assembler output.
++   This sequence is indexed by compiler's hard-register-number (see above).  */
++#define REGISTER_NAMES                                                  \
++{                                                                       \
++  "r0",   "r1",   "r2",   "r3",   "r4",   "r5",   "r6",   "r7",         \
++  "r8",   "r9",   "r10",  "r11",  "r12",  "r13",  "r14",  "sp",         \
++  "fake_argp"                                                           \
++}
++
++/* If defined, a C initializer for an array of structures containing a
++   name and a register number.  This macro defines additional names
++   for hard registers, thus allowing the 'asm' option in declarations
++   to refer to registers using alternate names.  */
++#define ADDITIONAL_REGISTER_NAMES                                       \
++{                                                                       \
++  { "lr",         14 + GP_REG_FIRST },                                  \
++  { "r15",        15 + GP_REG_FIRST }                                   \
++}
++
++#define PRINT_OPERAND(FILE, X, CODE) print_operand (FILE, X, CODE)
++#define PRINT_OPERAND_ADDRESS(FILE, ADDR) print_operand_address (FILE, ADDR)
++
++/* Globalizing directive for a label.  */
++#define GLOBAL_ASM_OP "\t.global\t"
++
++/* Declare an uninitialized external linkage data object.  */
++#define ASM_OUTPUT_ALIGNED_BSS(FILE, DECL, NAME, SIZE, ALIGN)           \
++  asm_output_aligned_bss (FILE, DECL, NAME, SIZE, ALIGN)
++
++/* This is how to output an element of a case-vector that is absolute.  */
++#define ASM_OUTPUT_ADDR_VEC_ELT(STREAM, VALUE)                          \
++  fprintf (STREAM, "%s%sL%u\n", integer_asm_op (4, TRUE),               \
++           LOCAL_LABEL_PREFIX, VALUE)
++
++/* This is how to output an element of a case-vector that is relative.
++   This is used for pc-relative code.  */
++#define ASM_OUTPUT_ADDR_DIFF_ELT(STREAM, BODY, VALUE, REL)              \
++  do {                                                                  \
++    fprintf (STREAM, "%s%sL%u-%sL%u\n", integer_asm_op (4, TRUE),       \
++             LOCAL_LABEL_PREFIX, (VALUE),                               \
++             LOCAL_LABEL_PREFIX, (REL));                                \
++  } while (0)
++
++/* This is how to output an assembler line that says to advance the
++   location counter to a multiple of 2**LOG bytes.  */
++#define ASM_OUTPUT_ALIGN(STREAM, LOG)                                   \
++  do {                                                                  \
++    if ((LOG) != 0)                                                     \
++      fprintf (STREAM, "\t.align\t%d\n", (LOG));                        \
++  } while (0)
++
++/* Having jump tables in the text section fails linker relaxation
++   (as it cannot guarantee that the table stays word-aligned when it
++   shrinks instructions).  */
++#define JUMP_TABLES_IN_TEXT_SECTION 0
++
++
++/* Define the strings to put out for each section in the object file.  */
++#define TEXT_SECTION_ASM_OP     "\t.text"
++#define DATA_SECTION_ASM_OP     "\t.data"
++#define BSS_SECTION_ASM_OP      "\t.section\t.bss"
++
++
++/* This is how to output a reference to a user-level label named NAME.
++   `assemble_name' uses this.  */
++#define ASM_OUTPUT_LABELREF(FILE, NAME) \
++   fprintf (FILE, "%s", NAME)
++
++/* How to start an assembler comment.  */
++#define ASM_COMMENT_START "//"
++
++/* Generate DWARF2 debugging information and make it the default */
++#define PREFERRED_DEBUGGING_TYPE DWARF2_DEBUG
++#define DWARF2_DEBUGGING_INFO 1
++
++/* No specific purpose other than warningless compatibility.  */
++#define HANDLE_PRAGMA_PACK_PUSH_POP 1
++
++/* Permit builtin transformations of C99 functions.  */
++#undef TARGET_C99_FUNCTIONS
++#define TARGET_C99_FUNCTIONS  1
+diff --git a/gcc/config/rasc/rasc.md b/gcc/config/rasc/rasc.md
+new file mode 100644
+--- /dev/null
++++ b/gcc/config/rasc/rasc.md
+@@ -0,0 +1,930 @@
++;; GCC machine description RASC.
++;;  Copyright (C) 2007, 2008 ARM
++;;
++;; This program is free software; you can redistribute it and/or modify
++;; it under the terms of the GNU General Public License version 2 as
++;; published by the Free Software Foundation.
++;;
++;; This program is distributed in the hope that it will be useful,
++;; but WITHOUT ANY WARRANTY; without even the implied warranty of
++;; MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++;; GNU General Public License for more details.
++;;
++;; You should have received a copy of the GNU General Public License
++;; along with this program; if not, see http://www.gnu.org/licenses/.
++
++
++;; Constants
++
++(define_constants [
++  (FP_REGNUM            13)
++  (LR_REGNUM            14)
++  (SP_REGNUM            15)
++
++  (UNSPEC_PLT           1)
++  (UNSPECV_PUSH         2)
++  (UNSPECV_POP          3)
++])
++
++
++;; Attributes.
++
++(define_attr "type"
++  "unknown,jump,call,load,store,move,arith,multi,nop"
++  (const_string "unknown"))
++
++(define_attr "mode"
++  "unknown,none,QI,HI,SI"
++  (const_string "unknown"))
++
++;; Let length denote the number of instructions (as this is the relevant
++;; measure when calculating the cost of branches).
++(define_attr "length" "" (const_int 1))
++
++;; Describe a user's asm statement.
++(define_asm_attributes
++  [(set_attr "type" "multi")])
++
++
++;; Pipeline model.
++
++(define_insn_reservation "rasc_any_insn" 1
++                         (eq_attr "type" "!load")
++                         "nothing")
++
++(define_insn_reservation "rasc_memory" 2
++                         (eq_attr "type" "load")
++                         "nothing")
++
++
++;; Include predicates and constraints definitions.
++
++(include "predicates.md")
++(include "constraints.md")
++
++
++;; Addition.
++
++(define_insn "addsi3"
++  [(set (match_operand:SI 0 "ar_register_operand" "=a,r,r")
++        (plus:SI (match_operand:SI 1 "ar_register_operand" "%0,0,0")
++                 (match_operand:SI 2 "nonmemory_operand" "a,I,i")))]
++  ""
++  "@
++   add\t%0, %2
++   sub\t%0, #%n2
++   add\t%0, #%2"
++  [(set_attr "type"     "arith,arith,arith")
++   (set_attr "mode"     "SI")])
++
++(define_insn "adddi3"
++  [(set (match_operand:DI 0 "ar_register_operand" "=a")
++        (plus:DI (match_operand:DI 1 "ar_register_operand" "%0")
++                 (match_operand:DI 2 "ar_register_operand" "a")))]
++  ""
++  "add\t%L0,%L2\;adc\t%H0,%H2"
++  [(set_attr "type"     "arith")
++   (set_attr "mode"     "SI")
++   (set_attr "length"   "2")])
++
++
++;; Subtraction.
++
++(define_insn "subsi3"
++  [(set (match_operand:SI 0 "ar_register_operand" "=a,r,a,a")
++        (minus:SI (match_operand:SI 1 "nonmemory_operand" "0,0,a,i")
++                 (match_operand:SI 2 "nonmemory_operand" "a,i,0,0")))]
++  ""
++  "@
++   sub\t%0, %2
++   sub\t%0, #%2
++   rsb\t%0, %1
++   rsb\t%0, #%1"
++  [(set_attr "type"     "arith,arith,arith,arith")
++   (set_attr "mode"     "SI")])
++
++(define_insn "subdi3"
++  [(set (match_operand:DI 0 "ar_register_operand" "=a")
++        (minus:DI (match_operand:DI 1 "ar_register_operand" "0")
++                 (match_operand:DI 2 "ar_register_operand" "a")))]
++  ""
++  "sub\t%L0,%L2\;sbc\t%H0,%H2"
++  [(set_attr "type"     "arith")
++   (set_attr "mode"     "SI")
++   (set_attr "length"   "2")])
++
++
++;; Multiplication.
++(define_insn "mulsi3"
++  [(set (match_operand:SI 0 "ar_register_operand" "=a")
++        (mult:SI (match_operand:SI 1 "ar_register_operand" "%0")
++                 (match_operand:SI 2 "nonmemory_operand" "a")))]
++  ""
++  "@
++   mul\t%0, %2"
++  [(set_attr "type"     "arith")
++   (set_attr "mode"     "SI")])
++
++
++;; Division.
++
++
++;; Remainders.
++
++
++;; Square roots.
++
++
++;; Absolute value.
++
++
++;; Min and max.
++
++
++;; Find first bit.
++
++
++;; Negation and one's complement.
++
++(define_insn "negsi2"
++  [(set (match_operand:SI 0 "ar_register_operand" "=a")
++        (neg:SI (match_operand:SI 1 "ar_register_operand" "0")))]
++  ""
++  "rsb\t%0, 0"
++  [(set_attr "type"     "arith")
++   (set_attr "mode"     "SI")])
++
++(define_insn "one_cmplsi2"
++  [(set (match_operand:SI 0 "ar_register_operand" "=a")
++        (not:SI (match_operand:SI 1 "ar_register_operand" "0")))]
++  ""
++  "not\t%0"
++  [(set_attr "type"     "arith")
++   (set_attr "mode"     "SI")])
++
++
++;; Logical instructions.
++
++(define_insn "andsi3"
++  [(set (match_operand:SI 0 "ar_register_operand" "=a,a,a")
++        (and:SI (match_operand:SI 1 "ar_register_operand" "%0,0,0")
++                (match_operand:SI 2 "nonmemory_operand" "a,I,i")))]
++  ""
++  {
++    static const char * const asms[] =
++    {
++      "and\t%0, %2",
++      "andn\t%0, #%N2",
++      "and\t%0, #%2"
++    };
++    /* "zext" is smaller than "and". */
++    if (which_alternative == 2 && INTVAL (operands[2]) == 0xff)
++      return "zextb\t%0";
++    if (which_alternative == 2 && INTVAL (operands[2]) == 0xffff)
++      return "zexth\t%0";
++    return asms[which_alternative];
++  }
++  [(set_attr "type"     "arith,arith,arith")
++   (set_attr "mode"     "SI")])
++
++(define_insn "*andn"
++  [(set (match_operand:SI 0 "ar_register_operand" "=a")
++        (and:SI (not:SI (match_operand:SI 1 "nonmemory_operand" "a"))
++                (match_operand:SI 2 "ar_register_operand" "0")))]
++
++  ""
++  "andn\t%0, %1"
++  [(set_attr "type"     "arith")
++   (set_attr "mode"     "SI")])
++
++(define_insn "iorsi3"
++  [(set (match_operand:SI 0 "ar_register_operand" "=a,a")
++        (ior:SI (match_operand:SI 1 "ar_register_operand" "%0,0")
++                (match_operand:SI 2 "nonmemory_operand" "a,i")))]
++  ""
++  "@
++   or\t%0, %2
++   or\t%0, #%2"
++  [(set_attr "type"     "arith,arith")
++   (set_attr "mode"     "SI")])
++
++(define_insn "xorsi3"
++  [(set (match_operand:SI 0 "ar_register_operand" "=a,a")
++        (xor:SI (match_operand:SI 1 "ar_register_operand" "%0,0")
++                (match_operand:SI 2 "nonmemory_operand" "a,i")))]
++  ""
++  "@
++   xor\t%0, %2
++   xor\t%0, #%2"
++  [(set_attr "type"     "arith,arith")
++   (set_attr "mode"     "SI")])
++
++
++;; Zero-extend instructions.
++
++(define_insn "zero_extendhisi2"
++  [(set (match_operand:SI 0 "ar_register_operand" "=a,a")
++        (zero_extend:SI (match_operand:HI 1 "nonimmediate_operand" "0,m")))]
++  ""
++  "@
++   zexth\t%0
++   ldh\t%0, [%1]"
++  [(set_attr "type"     "arith,load")
++   (set_attr "mode"     "SI")])
++
++(define_insn "zero_extendqisi2"
++  [(set (match_operand:SI 0 "ar_register_operand" "=a,a")
++        (zero_extend:SI (match_operand:QI 1 "nonimmediate_operand" "0,m")))]
++  ""
++  "@
++   zextb\t%0
++   ldb\t%0, [%1]"
++  [(set_attr "type"     "arith,load")
++   (set_attr "mode"     "SI")])
++
++
++;; Sign-extend instructions.
++
++(define_insn "extendhisi2"
++  [(set (match_operand:SI 0 "ar_register_operand" "=a")
++        (sign_extend:SI (match_operand:HI 1 "nonimmediate_operand" "0")))]
++  ""
++  "sexth\t%0"
++  [(set_attr "type"     "arith")
++   (set_attr "mode"     "SI")])
++
++(define_insn "extendqisi2"
++  [(set (match_operand:SI 0 "ar_register_operand" "=a")
++        (sign_extend:SI (match_operand:QI 1 "nonimmediate_operand" "0")))]
++  ""
++  "sextb\t%0"
++  [(set_attr "type"     "arith")
++   (set_attr "mode"     "SI")])
++
++
++;; Field extract instructions.
++
++
++;; Conversions.
++
++
++;; Integer data movement instructions.
++
++;; 8-bit
++(define_expand "movqi"
++  [(set (match_operand:QI 0 "nonimmediate_operand")
++        (match_operand:QI 1 "general_operand"))]
++  ""
++  {
++    if (!no_new_pseudos)
++      {
++        // Eliminate zext for volatile load.
++        if (GET_CODE (operands[1]) == MEM && optimize > 0)
++	  {
++	    rtx reg = gen_reg_rtx (SImode);
++
++	    emit_insn (gen_zero_extendqisi2 (reg, operands[1]));
++	    operands[1] = gen_lowpart (QImode, reg);
++	  }
++
++        // Eliminate zext for volatile store.
++	if (GET_CODE (operands[0]) == MEM && optimize > 0)
++          {
++	    emit_insn (gen_storeqi_single_op (operands[0],
++                                              force_reg (QImode, operands[1])));
++            DONE;
++          }
++
++        if (GET_CODE (operands[0]) != REG)
++	  operands[1] = force_reg (QImode, operands[1]);
++      }
++  })
++
++(define_insn "*movqi_internal"
++  [(set (match_operand:QI 0 "nonimmediate_operand" "=r,a,m")
++        (match_operand:QI 1 "nonimmediate_operand" "r ,m,a"))]
++  ""
++  "@
++   mov\t%0, %1
++   ldb\t%0, [%1]
++   stb\t%1, [%0]"
++  [(set_attr "type"     "move,load,store")
++   (set_attr "mode"     "QI")])
++
++(define_insn "*movhi_internal_imm"
++  [(set (match_operand:QI 0 "register_operand" "=r")
++        (match_operand:QI 1 "immediate_operand" "i"))]
++  ""
++  "mov\t%0, #%1"
++  [(set_attr "type"     "move")
++   (set_attr "mode"     "SI")])
++
++(define_insn "storeqi_single_op"
++  [(set (match_operand:QI 0 "memory_operand" "=m")
++        (subreg:QI (match_operand:SI 1 "register_operand" "a") 0))]
++  ""
++  "stb\t%1, [%0]"
++  [(set_attr "type"     "store")
++   (set_attr "mode"     "QI")])
++
++;; 16-bit
++(define_expand "movhi"
++  [(set (match_operand:HI 0 "nonimmediate_operand")
++        (match_operand:HI 1 "general_operand"))]
++  ""
++  {
++    if (!no_new_pseudos)
++      {
++        // Eliminate zext for volatile load.
++	if (GET_CODE (operands[1]) == MEM && optimize > 0)
++	  {
++	    rtx reg = gen_reg_rtx (SImode);
++
++	    emit_insn (gen_zero_extendhisi2 (reg, operands[1]));
++	    operands[1] = gen_lowpart (HImode, reg);
++	  }
++
++        // Eliminate zext for volatile store.
++	if (GET_CODE (operands[0]) == MEM && optimize > 0)
++          {
++	    emit_insn (gen_storehi_single_op (operands[0],
++                                              force_reg (HImode, operands[1])));
++            DONE;
++          }
++
++        if (GET_CODE (operands[0]) != REG)
++	  operands[1] = force_reg (HImode, operands[1]);
++      }
++  })
++
++(define_insn "*movhi_internal"
++  [(set (match_operand:HI 0 "nonimmediate_operand" "=r,a,m")
++        (match_operand:HI 1 "nonimmediate_operand" "r ,m,a"))]
++  ""
++  "@
++   mov\t%0, %1
++   ldh\t%0, [%1]
++   sth\t%1, [%0]"
++  [(set_attr "type"     "move,load,store")
++   (set_attr "mode"     "HI")])
++
++(define_insn "*movhi_internal_imm"
++  [(set (match_operand:HI 0 "register_operand" "=r")
++        (match_operand:HI 1 "immediate_operand" "i"))]
++  ""
++  "mov\t%0, #%1"
++  [(set_attr "type"     "move")
++   (set_attr "mode"     "SI")])
++
++(define_insn "storehi_single_op"
++  [(set (match_operand:HI 0 "memory_operand" "=m")
++        (subreg:HI (match_operand:SI 1 "register_operand" "a") 0))]
++  ""
++  "sth\t%1, [%0]"
++  [(set_attr "type"     "store")
++   (set_attr "mode"     "HI")])
++
++;; 32-bit
++(define_expand "movsi"
++  [(set (match_operand:SI 0 "nonimmediate_operand")
++        (match_operand:SI 1 "general_operand"))]
++  ""
++  {
++    if (!no_new_pseudos)
++      {
++        if (GET_CODE (operands[0]) != REG)
++	  operands[1] = force_reg (SImode, operands[1]);
++      }
++  })
++
++(define_insn "*movsi_internal"
++  [(set (match_operand:SI 0 "nonimmediate_operand" "=r,a,m")
++        (match_operand:SI 1 "nonimmediate_operand" "r,m,a"))]
++  ""
++  "@
++   mov\t%0, %1
++   ld\t%0, [%1]
++   st\t%1, [%0]"
++  [(set_attr "type"     "move,load,store")
++   (set_attr "mode"     "SI")])
++
++(define_insn "*movsi_internal_imm"
++  [(set (match_operand:SI 0 "register_operand" "=r")
++        (match_operand:SI 1 "immediate_operand" "i"))]
++  ""
++  "mov\t%0, #%1"
++  [(set_attr "type"     "move")
++   (set_attr "mode"     "SI")])
++
++;; 64-bit
++(define_expand "movdi"
++  [(set (match_operand:DI 0 "nonimmediate_operand")
++        (match_operand:DI 1 "general_operand"))]
++  ""
++  {
++    if (!no_new_pseudos)
++      {
++        if (GET_CODE (operands[0]) != REG)
++	  operands[1] = force_reg (DImode, operands[1]);
++      }
++  })
++
++(define_insn_and_split "*movdi_internal"
++  [(set (match_operand:DI 0 "nonimmediate_operand" "=r,r,a,m")
++        (match_operand:DI 1 "general_operand"       "r,i,m,a"))]
++  "ar_register_operand (operands[0], DImode) || ar_register_operand (operands[1], DImode)"
++  "#"
++  "reload_completed"
++  [(set (match_dup 0) (match_dup 2))
++   (set (match_dup 1) (match_dup 3))]
++  {
++    rasc_split_operand (operands[1], &operands[2], SImode);
++    rasc_split_operand (operands[0], &operands[0], SImode);
++    if (reg_overlap_mentioned_p (operands[0], operands[3]))
++    {
++      rtx tmp;
++      tmp = operands[0], operands[0] = operands[1], operands[1] = tmp;
++      tmp = operands[2], operands[2] = operands[3], operands[3] = tmp;
++    }
++  })
++
++;; Block moves
++
++(define_expand "movmemsi"
++  [(use (match_operand:BLK 0 "memory_operand" ""))
++   (use (match_operand:BLK 1 "memory_operand" ""))
++   (use (match_operand:SI 2 "nonmemory_operand" ""))
++   (use (match_operand:SI 3 "const_int_operand" ""))]
++  ""
++{
++  if (!rasc_expand_block_move (operands))
++    FAIL;
++  DONE;
++})
++
++(define_expand "setmemsi"
++  [(use (match_operand:BLK 0 "memory_operand" ""))
++   (use (match_operand:SI 1 "nonmemory_operand" ""))
++   (use (match_operand:SI 2 "const_int_operand" ""))
++   (use (match_operand:SI 3 "const_int_operand" ""))]
++  ""
++{
++  if (!rasc_expand_block_set (operands))
++    FAIL;
++  DONE;
++})
++
++
++;; Floating point data movement instructions.
++
++
++;; Block moves
++
++
++;; Shift instructions.
++
++(define_insn "ashlsi3"
++  [(set (match_operand:SI 0 "ar_register_operand" "=a,a,a,a")
++        (ashift:SI (match_operand:SI 1 "ar_register_operand" "a,a,0,0")
++                   (match_operand:SI 2 "nonmemory_operand" "J,K,a,i")))]
++  ""
++  "@
++   movh\t%0, %1
++   movw\t%0, %1
++   lsl\t%0, %2
++   lsl\t%0, #%2"
++  [(set_attr "type"     "arith,arith,arith,arith")
++   (set_attr "mode"     "SI")])
++
++(define_insn "ashrsi3"
++  [(set (match_operand:SI 0 "ar_register_operand" "=a,a")
++        (ashiftrt:SI (match_operand:SI 1 "ar_register_operand" "0,0")
++                   (match_operand:SI 2 "nonmemory_operand" "a,i")))]
++  ""
++  "@
++   asr\t%0, %2
++   asr\t%0, #%2"
++  [(set_attr "type"     "arith,arith")
++   (set_attr "mode"     "SI")])
++
++(define_insn "lshrsi3"
++  [(set (match_operand:SI 0 "ar_register_operand" "=a,a")
++        (lshiftrt:SI (match_operand:SI 1 "ar_register_operand" "0,0")
++                   (match_operand:SI 2 "nonmemory_operand" "a,i")))]
++  ""
++  "@
++   lsr\t%0, %2
++   lsr\t%0, #%2"
++  [(set_attr "type"     "arith,arith")
++   (set_attr "mode"     "SI")])
++
++
++(define_expand "doloop_end"
++  [(use (match_operand 0 "" ""))	; loop pseudo
++   (use (match_operand 1 "" ""))	; iterations; zero if unknown
++   (use (match_operand 2 "" ""))	; max iterations
++   (use (match_operand 3 "" ""))	; loop level
++   (use (match_operand 4 "" ""))]       ; label
++  ""
++  {
++    if (GET_MODE (operands[0]) != SImode)
++      FAIL;
++
++    emit_jump_insn (gen_doloop_end_si (operands[0], operands[4]));
++    DONE;
++  }
++)
++
++(define_insn "doloop_end_si"
++  [(set (pc)
++        (if_then_else
++         (ne (match_operand:SI 0 "ar_register_operand" "+a,m")
++             (const_int 1))
++         (label_ref (match_operand 1 "" ""))
++         (pc)))
++   (set (match_dup 0)
++        (plus:SI (match_dup 0)
++                 (const_int -1)))
++   (clobber (match_scratch:SI 2 "=a,a"))]
++  ""
++  {
++    if (which_alternative == 0)
++      return "dbne\t%0, %1";
++    else
++      return "#";
++  }
++  [(set_attr "type" "jump")])
++
++(define_split
++  [(set (pc)
++        (if_then_else
++         (ne (match_operand:SI 0 "memory_operand" "")
++             (const_int 1))
++         (label_ref (match_operand 1 "" ""))
++         (pc)))
++   (set (match_dup 0)
++        (plus:SI (match_dup 0)
++                 (const_int -1)))
++   (clobber (match_scratch:SI 2 "=a"))]
++  "reload_completed"
++  [(set (match_dup 2) (match_dup 0))
++   (set (match_dup 2) (plus:SI (match_dup 2) (const_int -1)))
++   (set (match_dup 0) (match_dup 2))
++   (set (pc)
++        (if_then_else
++         (ne (match_dup 2) (const_int 0))
++         (label_ref (match_dup 1)) (pc)))]
++   "")
++
++;; Conditional branches.
++
++(define_insn "*cbranchsi4_and"
++  [(set (pc)
++        (if_then_else (match_operator 0 "equality_operator"
++                         [(and:SI
++                                (match_operand 1 "ar_register_operand" "a")
++                                (match_operand 2 "immediate_operand" "i")
++                           )
++                          (const_int 0)])
++                      (label_ref (match_operand 3 "" ""))
++                      (pc)))]
++  ""
++  {
++    switch (GET_CODE (operands[0]))
++    {
++      case EQ:
++        return "bteq\t%1, #%2, %3";
++      case NE:
++        return "btne\t%1, #%2, %3";
++      default:
++        gcc_unreachable ();
++    }
++  }
++  [(set_attr "type"     "jump")
++   (set_attr "mode"     "none")])
++
++(define_insn "*cbranchsi4_zero_extract"
++  [(set (pc)
++        (if_then_else (match_operator 0 "equality_operator"
++                         [(zero_extract:SI
++                                (match_operand 1 "ar_register_operand" "a")
++                                (match_operand 2 "const_int_operand" "")
++                                (match_operand 3 "const_int_operand" "")
++                           )
++                          (const_int 0)])
++                      (label_ref (match_operand 4 "" ""))
++                      (pc)))]
++  ""
++  {
++    static char result[64];
++    unsigned int val = (1ull << INTVAL(operands[2])) - 1;
++    int shift = INTVAL(operands[3]);
++    unsigned int mask = val << shift;
++    switch (GET_CODE (operands[0]))
++    {
++      case EQ:
++        sprintf (result, "bteq\t%%1, #%d, %%4", mask);
++        return result;
++      case NE:
++        sprintf (result, "btne\t%%1, #%d, %%4", mask);
++        return result;
++      default:
++        gcc_unreachable ();
++    }
++  }
++  [(set_attr "type"     "jump")
++   (set_attr "mode"     "none")])
++
++(define_insn "cbranchsi4"
++  [(set (pc)
++	(if_then_else
++	 (match_operator 0 "comparison_operator"
++			 [(match_operand:SI 1 "ar_register_operand" "a,a")
++			  (match_operand:SI 2 "nonmemory_operand" "a,i")])
++	 (label_ref (match_operand 3 "" ""))
++	 (pc)))]
++  ""
++  {
++    int is_imm = which_alternative == 1;
++    switch (GET_CODE (operands[0]))
++    {
++      case EQ:
++        return is_imm ? "beq\t%1, #%2, %3" : "beq\t%1, %2, %3";
++      case NE:
++        return is_imm ? "bne\t%1, #%2, %3" : "bne\t%1, %2, %3";
++      case LT:
++        return is_imm ? "blt\t%1, #%2, %3" : "blt\t%1, %2, %3";
++      case LE:
++        return is_imm ? "ble\t%1, #%2, %3" : "ble\t%1, %2, %3";
++      case GT:
++        return is_imm ? "bgt\t%1, #%2, %3" : "bgt\t%1, %2, %3";
++      case GE:
++        return is_imm ? "bge\t%1, #%2, %3" : "bge\t%1, %2, %3";
++      case LTU:
++        return is_imm ? "blo\t%1, #%2, %3" : "blo\t%1, %2, %3";
++      case LEU:
++      	return is_imm ? "bls\t%1, #%2, %3" : "bls\t%1, %2, %3";
++      case GTU:
++        return is_imm ? "bhi\t%1, #%2, %3" : "bhi\t%1, %2, %3";
++      case GEU:
++        return is_imm ? "bhs\t%1, #%2, %3" : "bhs\t%1, %2, %3";
++      default:
++        gcc_unreachable ();
++    }
++  }
++  [(set_attr "type" "jump")])
++
++;; These transforms code of the form a = !(b < c) to let gcc understand
++;; what happens.  Otherwise it outputs code like
++;;   mov     r0, #1
++;;   xor     r0, #1
++;;   and     r0, #1
++;; for code like:
++;;   bool foo1(unsigned int a, unsigned int b, unsigned int c) {
++;;       return a < b &&  b < c;
++;;   }
++;;
++;; Both SI and QI versions are needed; early pass applies the QI version,
++;; and it is upgraded to SI in combine when it combines it with the xor.
++(define_insn_and_split "*set_cmp_si"
++  [(set (match_operand:SI 0 "ar_register_operand" "=&a,&a")
++        (match_operator:SI 3 "comparison_operator"
++			 [(match_operand:SI 1 "ar_register_operand" "a,a")
++			  (match_operand:SI 2 "nonmemory_operand" "a,i")]))]
++  ""
++  "#"
++  "reload_completed"
++  [(set (match_dup 0) (const_int 1))
++   (set (pc)
++        (if_then_else
++         (match_op_dup 3 [(match_dup 1) (match_dup 2)])
++         (label_ref (match_dup 4))
++         (pc)))
++   (set (match_dup 0) (const_int 0))
++   (set (pc) (label_ref (match_dup 4)))
++   (match_dup 4)]
++  {
++    operands[4] = gen_label_rtx ();
++  }
++)
++
++(define_insn_and_split "*set_cmp_qi"
++  [(set (match_operand:QI 0 "ar_register_operand" "=&a,&a")
++        (match_operator:QI 3 "comparison_operator"
++			 [(match_operand:SI 1 "ar_register_operand" "a,a")
++			  (match_operand:SI 2 "nonmemory_operand" "a,i")]))]
++  ""
++  "#"
++  "reload_completed"
++  [(set (match_dup 0) (const_int 1))
++   (set (pc)
++        (if_then_else
++         (match_op_dup 3 [(match_dup 1) (match_dup 2)])
++         (label_ref (match_dup 4))
++         (pc)))
++   (set (match_dup 0) (const_int 0))
++   (set (pc) (label_ref (match_dup 4)))
++   (match_dup 4)]
++  {
++    operands[4] = gen_label_rtx ();
++  }
++)
++
++
++;; Setting a register from a comparison.
++
++
++;; Conditional moves.
++
++
++;; Floating-point comparisons.
++
++
++;; Unconditional branches.
++
++(define_insn "jump"
++  [(set (pc)
++        (label_ref (match_operand 0 "" "")))]
++  ""
++  "br\t%l0"
++  [(set_attr "type"     "jump")
++   (set_attr "mode"     "none")])
++
++(define_insn "indirect_jump"
++  [(set (pc)
++        (match_operand 0 "ar_register_operand" "b"))]
++  ""
++  "jmp\t%0"
++  [(set_attr "type"     "jump")
++   (set_attr "mode"     "none")])
++
++
++;; Function calls.
++
++(define_expand "sym_PLT"
++  [(const (unspec [(match_operand:SI 0 "" "")] UNSPEC_PLT))]
++  ""
++  "")
++
++(define_expand "call"
++  [(parallel[(call (match_operand 0 "memory_operand" "")
++                   (match_operand 1 "" ""))
++             (clobber (reg:SI LR_REGNUM))])]
++  ""
++{
++  rtx addr = XEXP (operands[0], 0);
++  if (flag_pic && GET_CODE (addr) == SYMBOL_REF
++      && (!SYMBOL_REF_LOCAL_P (addr) || SYMBOL_REF_EXTERNAL_P (addr)))
++    addr = gen_sym_PLT (addr);
++  if (!call_insn_operand (addr, VOIDmode))
++    XEXP (operands[0], 0) = copy_to_mode_reg (Pmode, addr);
++})
++
++(define_insn "call_internal"
++  [(call (mem (match_operand:SI 0 "call_insn_operand" "nir"))
++         (match_operand 1 "" "i"))
++   (clobber (reg:SI LR_REGNUM))]
++  ""
++{
++  return rasc_emit_call (0, operands,
++                         find_reg_note (insn, REG_NORETURN, NULL_RTX) != 0);
++}
++  [(set_attr "type"     "call")
++   (set_attr "mode"     "none")])
++
++(define_expand "call_value"
++  [(parallel[(set (match_operand 0 "ar_register_operand" "")
++                (call (match_operand 1 "memory_operand" "")
++                      (match_operand 2 "" "")))
++             (clobber (reg:SI LR_REGNUM))])]
++  ""
++{
++  rtx addr = XEXP (operands[1], 0);
++  if (flag_pic && GET_CODE (addr) == SYMBOL_REF
++      && (!SYMBOL_REF_LOCAL_P (addr) || SYMBOL_REF_EXTERNAL_P (addr)))
++    addr = gen_sym_PLT (addr);
++  if (!call_insn_operand (addr, VOIDmode))
++    XEXP (operands[1], 0) = copy_to_mode_reg (Pmode, addr);
++})
++
++(define_insn "call_value_internal"
++   [(set (match_operand 0 "ar_register_operand" "=a")
++         (call (mem (match_operand:SI 1 "call_insn_operand" "nir"))
++               (match_operand 2 "" "i")))
++    (clobber (reg:SI LR_REGNUM))]
++  ""
++{
++  return rasc_emit_call (1, operands,
++                         find_reg_note (insn, REG_NORETURN, NULL_RTX) != 0);
++}
++  [(set_attr "type"     "call")
++   (set_attr "mode"     "none")])
++
++(define_expand "sibcall"
++  [(parallel [(call (match_operand 0 "" "")
++                    (match_operand 1 "" ""))
++	      (return)])]
++  ""
++  ""
++)
++
++(define_expand "sibcall_value"
++  [(parallel [(set (match_operand 0 "" "")
++                   (call (match_operand 1 "" "")
++                         (match_operand 2 "" "")))
++              (return)])]
++  ""
++  ""
++)
++
++(define_insn "*sibcall_insn"
++ [(call (mem:SI (match_operand:SI 0 "" ""))
++	(match_operand 1 "" ""))
++  (return)]
++  "GET_CODE (operands[0]) == SYMBOL_REF"
++  "*
++  return \"br\t%0\";
++  "
++  [(set_attr "type" "call")]
++)
++
++(define_insn "*sibcall_value_insn"
++ [(set (match_operand 0 "" "")
++       (call (mem:SI (match_operand:SI 1 "" ""))
++	     (match_operand 2 "" "")))
++  (return)]
++  "GET_CODE (operands[1]) == SYMBOL_REF"
++  "*
++  return \"br\t%1\";
++  "
++  [(set_attr "type" "call")]
++)
++
++(define_expand "return"
++  [(return)]
++  "rasc_return_allowed()"
++{
++})
++
++(define_insn "return_internal"
++  [(return)]
++  ""
++{
++  return rasc_emit_return_internal ();
++}
++  [(set_attr "type"     "jump")
++   (set_attr "mode"     "none")])
++
++(define_insn "push"
++  [(set (reg:SI SP_REGNUM)
++        (unspec_volatile:SI [(match_operand:SI 0 "const_int_operand" "n")]
++                            UNSPECV_PUSH))]
++  ""
++  "push\t%r0-lr"
++  [(set_attr "type"     "store")
++   (set_attr "mode"     "SI")])
++
++(define_insn "pop"
++  [(set (reg:SI SP_REGNUM)
++        (unspec_volatile:SI [(match_operand:SI 0 "const_int_operand" "n")]
++                            UNSPECV_POP))]
++  ""
++  "pop\t%r0-lr"
++  [(set_attr "type"     "load")
++   (set_attr "mode"     "SI")])
++
++
++;; Miscellaneous instructions.
++
++(define_expand "prologue"
++  [(const_int 0)]
++  ""
++{
++  rasc_expand_prologue();
++  DONE;
++})
++
++(define_expand "epilogue"
++  [(const_int 0)]
++  ""
++{
++  rasc_expand_epilogue(false);
++  DONE;
++})
++
++(define_expand "sibcall_epilogue"
++  [(const_int 0)]
++  ""
++{
++  rasc_expand_epilogue(true);
++  DONE;
++})
++
++(define_insn "nop"
++  [(const_int 0)]
++  ""
++{
++  return "nop";
++}
++  [(set_attr "type"     "nop")
++   (set_attr "mode"     "none")])
+diff --git a/gcc/config/rasc/rasc.opt b/gcc/config/rasc/rasc.opt
+new file mode 100644
+--- /dev/null
++++ b/gcc/config/rasc/rasc.opt
+@@ -0,0 +1,23 @@
++; Options for the ARM RASC port of the compiler
++;
++; Copyright (C) 2008 Free Software Foundation, Inc.
++;
++; This file is part of GCC.
++;
++; GCC is free software; you can redistribute it and/or modify it under
++; the terms of the GNU General Public License as published by the Free
++; Software Foundation; either version 3, or (at your option) any later
++; version.
++;
++; GCC is distributed in the hope that it will be useful, but WITHOUT
++; ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
++; or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public
++; License for more details.
++;
++; You should have received a copy of the GNU General Public License
++; along with GCC; see the file COPYING3.  If not see
++; <http://www.gnu.org/licenses/>.
++
++mrelax
++Target
++Enable linker relaxations
+diff --git a/gcc/config/rasc/t-elf b/gcc/config/rasc/t-elf
+new file mode 100644
+--- /dev/null
++++ b/gcc/config/rasc/t-elf
+@@ -0,0 +1 @@
++EXTRA_PARTS = crti.o crtn.o crtbegin.o crtend.o
+diff --git a/gcc/config/rasc/t-rasc b/gcc/config/rasc/t-rasc
+new file mode 100644
+--- /dev/null
++++ b/gcc/config/rasc/t-rasc
+@@ -0,0 +1,24 @@
++# Use GCC's floating-point emulation code
++LIB2FUNCS_EXTRA = fp-bit.c dp-bit.c
++
++dp-bit.c: $(srcdir)/config/fp-bit.c
++	cat $(srcdir)/config/fp-bit.c > dp-bit.c
++
++fp-bit.c: $(srcdir)/config/fp-bit.c
++	echo '#define FLOAT' > fp-bit.c
++	cat $(srcdir)/config/fp-bit.c >> fp-bit.c
++
++LIB2FUNCS_EXTRA += \
++	$(srcdir)/config/divmod.c \
++	$(srcdir)/config/udivmod.c \
++	$(srcdir)/config/udivmodsi4.c
++
++$(T)crti.o: $(srcdir)/config/rasc/crti.asm $(GCC_PASSES)
++	$(GCC_FOR_TARGET) $(GCC_CFLAGS) $(MULTILIB_CFLAGS) $(INCLUDES) \
++	-c -o $(T)crti.o -x assembler-with-cpp $(srcdir)/config/rasc/crti.asm
++$(T)crtn.o: $(srcdir)/config/rasc/crtn.asm $(GCC_PASSES)
++	$(GCC_FOR_TARGET) $(GCC_CFLAGS) $(MULTILIB_CFLAGS) $(INCLUDES) \
++	-c -o $(T)crtn.o -x assembler-with-cpp $(srcdir)/config/rasc/crtn.asm
++
++$(out_object_file): gt-rasc.h
++gt-rasc.h : s-gtype ; @true
