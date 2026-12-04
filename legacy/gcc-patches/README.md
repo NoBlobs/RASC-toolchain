@@ -1,8 +1,8 @@
-# Patches RASC para o GCC 4.2.3
+# RASC patches for GCC 4.2.3
 
-Diff extraído do `original-rasc-devkit` contra o GCC **4.2.3** original (`releases/gcc-4.2.3`, DATESTAMP `20080201`).
+Diff extracted from `original-rasc-devkit` against the original GCC **4.2.3** (`releases/gcc-4.2.3`, DATESTAMP `20080201`).
 
-Aplicar em `legacy/gcc/`, na ordem do `series`:
+Apply them in `legacy/gcc/`, in `series` order:
 
 ```sh
 cd legacy/gcc
@@ -12,9 +12,9 @@ while read -r p; do
 done < ../gcc-patches/series
 ```
 
-| Patch | O que faz |
+| Patch | What it does |
 | --- | --- |
-| `0001-Add-RASC-backend.patch` | Backend novo em `gcc/config/rasc/` (MD, C, CRT, ELF). |
-| `0002-Register-RASC-target.patch` | Liga `rasc-*-elf` em `config.gcc`, `config.sub`, `configure`. |
-| `0003-RASC-devkit-version-string.patch` | VERSUFFIX `rasc-devkit-1.1.4` e URL de bugs da ARM. |
-| `0004-Host-build-fix-toplev-clz.patch` | Desliga builtins `clz`/`ctz` que quebram o GCC 4.2.3 em hosts modernos. |
+| `0001-Add-RASC-backend.patch` | New backend in `gcc/config/rasc/` (MD, C, CRT, ELF). |
+| `0002-Register-RASC-target.patch` | Registers `rasc-*-elf` in `config.gcc`, `config.sub`, `configure`. |
+| `0003-RASC-devkit-version-string.patch` | VERSUFFIX `rasc-devkit-1.1.4` and ARM's bug-report URL. |
+| `0004-Host-build-fix-toplev-clz.patch` | Disables the `clz`/`ctz` builtins that break GCC 4.2.3 on modern hosts. |

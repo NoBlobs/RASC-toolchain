@@ -1,0 +1,687 @@
+diff --git a/bfd/Makefile.am b/bfd/Makefile.am
+index 110e7847..ea056426 100644
+--- a/bfd/Makefile.am
++++ b/bfd/Makefile.am
+@@ -150,6 +150,7 @@ ALL_MACHINES = \
+ 	cpu-pj.lo \
+ 	cpu-powerpc.lo \
+ 	cpu-pru.lo \
++	cpu-rasc.lo \
+ 	cpu-riscv.lo \
+ 	cpu-rl78.lo \
+ 	cpu-rs6000.lo \
+@@ -233,6 +234,7 @@ ALL_MACHINES_CFILES = \
+ 	cpu-pj.c \
+ 	cpu-powerpc.c \
+ 	cpu-pru.c \
++	cpu-rasc.c \
+ 	cpu-riscv.c \
+ 	cpu-rl78.c \
+ 	cpu-rs6000.c \
+@@ -336,6 +338,7 @@ BFD32_BACKENDS = \
+ 	elf32-pj.lo \
+ 	elf32-ppc.lo \
+ 	elf32-pru.lo \
++	elf32-rasc.lo \
+ 	elf32-rl78.lo \
+ 	elf32-rx.lo \
+ 	elf32-s12z.lo \
+@@ -471,6 +474,7 @@ BFD32_BACKENDS_CFILES = \
+ 	elf32-pj.c \
+ 	elf32-ppc.c \
+ 	elf32-pru.c \
++	elf32-rasc.c \
+ 	elf32-rl78.c \
+ 	elf32-rx.c \
+ 	elf32-s12z.c \
+diff --git a/bfd/Makefile.in b/bfd/Makefile.in
+index e41374ff..5e8c332c 100644
+--- a/bfd/Makefile.in
++++ b/bfd/Makefile.in
+@@ -618,6 +618,7 @@ ALL_MACHINES = \
+ 	cpu-pj.lo \
+ 	cpu-powerpc.lo \
+ 	cpu-pru.lo \
++	cpu-rasc.lo \
+ 	cpu-riscv.lo \
+ 	cpu-rl78.lo \
+ 	cpu-rs6000.lo \
+@@ -701,6 +702,7 @@ ALL_MACHINES_CFILES = \
+ 	cpu-pj.c \
+ 	cpu-powerpc.c \
+ 	cpu-pru.c \
++	cpu-rasc.c \
+ 	cpu-riscv.c \
+ 	cpu-rl78.c \
+ 	cpu-rs6000.c \
+@@ -805,6 +807,7 @@ BFD32_BACKENDS = \
+ 	elf32-pj.lo \
+ 	elf32-ppc.lo \
+ 	elf32-pru.lo \
++	elf32-rasc.lo \
+ 	elf32-rl78.lo \
+ 	elf32-rx.lo \
+ 	elf32-s12z.lo \
+@@ -940,6 +943,7 @@ BFD32_BACKENDS_CFILES = \
+ 	elf32-pj.c \
+ 	elf32-ppc.c \
+ 	elf32-pru.c \
++	elf32-rasc.c \
+ 	elf32-rl78.c \
+ 	elf32-rx.c \
+ 	elf32-s12z.c \
+@@ -1528,6 +1532,7 @@ distclean-compile:
+ @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/cpu-pj.Plo@am__quote@
+ @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/cpu-powerpc.Plo@am__quote@
+ @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/cpu-pru.Plo@am__quote@
++@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/cpu-rasc.Plo@am__quote@
+ @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/cpu-riscv.Plo@am__quote@
+ @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/cpu-rl78.Plo@am__quote@
+ @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/cpu-rs6000.Plo@am__quote@
+@@ -1615,6 +1620,7 @@ distclean-compile:
+ @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/elf32-pj.Plo@am__quote@
+ @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/elf32-ppc.Plo@am__quote@
+ @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/elf32-pru.Plo@am__quote@
++@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/elf32-rasc.Plo@am__quote@
+ @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/elf32-riscv.Plo@am__quote@
+ @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/elf32-rl78.Plo@am__quote@
+ @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/elf32-rx.Plo@am__quote@
+diff --git a/bfd/archures.c b/bfd/archures.c
+index d1fb3b27..2524226b 100644
+--- a/bfd/archures.c
++++ b/bfd/archures.c
+@@ -446,6 +446,7 @@ DESCRIPTION
+ .#define bfd_mach_cris_v0_v10	255
+ .#define bfd_mach_cris_v32	32
+ .#define bfd_mach_cris_v10_v32	1032
++.  bfd_arch_rasc,      {* Arm RASC microcontroller.  *}
+ .  bfd_arch_riscv,
+ .#define bfd_mach_riscv32	132
+ .#define bfd_mach_riscv64	164
+@@ -702,6 +703,7 @@ extern const bfd_arch_info_type bfd_pj_arch;
+ extern const bfd_arch_info_type bfd_powerpc_archs[];
+ #define bfd_powerpc_arch bfd_powerpc_archs[0]
+ extern const bfd_arch_info_type bfd_pru_arch;
++extern const bfd_arch_info_type bfd_rasc_arch;
+ extern const bfd_arch_info_type bfd_riscv_arch;
+ extern const bfd_arch_info_type bfd_rs6000_arch;
+ extern const bfd_arch_info_type bfd_rl78_arch;
+@@ -788,6 +790,7 @@ static const bfd_arch_info_type * const bfd_archures_list[] =
+     &bfd_pdp11_arch,
+     &bfd_powerpc_arch,
+     &bfd_pru_arch,
++    &bfd_rasc_arch,
+     &bfd_riscv_arch,
+     &bfd_rl78_arch,
+     &bfd_rs6000_arch,
+diff --git a/bfd/bfd-in2.h b/bfd/bfd-in2.h
+index 26e4d374..6b5ff98d 100644
+--- a/bfd/bfd-in2.h
++++ b/bfd/bfd-in2.h
+@@ -1703,6 +1703,7 @@ enum bfd_architecture
+ #define bfd_mach_cris_v0_v10   255
+ #define bfd_mach_cris_v32      32
+ #define bfd_mach_cris_v10_v32  1032
++  bfd_arch_rasc,      /* Arm RASC microcontroller.  */
+   bfd_arch_riscv,
+ #define bfd_mach_riscv32       132
+ #define bfd_mach_riscv64       164
+@@ -3824,6 +3825,31 @@ enum bfd_reloc_code_real
+   BFD_RELOC_FT32_15,
+   BFD_RELOC_FT32_DIFF32,
+ 
++  /* Arm RASC relocations.  */
++  BFD_RELOC_RASC_IMM16_HIGH12,
++  BFD_RELOC_RASC_IMM16_LOW3_POS5,
++  BFD_RELOC_RASC_IMM16_LOW4_POS4,
++  BFD_RELOC_RASC_IMM16_LOW4_POS8,
++  BFD_RELOC_RASC_IMM16_LOW6_POS6,
++  BFD_RELOC_RASC_IMM16BY2_LOW3_POS5,
++  BFD_RELOC_RASC_IMM16BY2_LOW4_POS4,
++  BFD_RELOC_RASC_IMM16BY4_LOW4_POS4,
++  BFD_RELOC_RASC_IMM16BY4_LOW6_POS6,
++  BFD_RELOC_RASC_PC11BY1,
++  BFD_RELOC_RASC_PC9BY1,
++  BFD_RELOC_RASC_PC7BY1,
++  BFD_RELOC_RASC_PC5BY1,
++  BFD_RELOC_RASC_PC3BY1,
++  BFD_RELOC_RASC_PC11BY2,
++  BFD_RELOC_RASC_PC9BY2,
++  BFD_RELOC_RASC_PC7BY2,
++  BFD_RELOC_RASC_PC5BY2,
++  BFD_RELOC_RASC_PC3BY2,
++  BFD_RELOC_RASC_LPC_24,
++  BFD_RELOC_RASC_LPC_16,
++  BFD_RELOC_RASC_BR_BSR_24,
++  BFD_RELOC_RASC_BR_BSR_16,
++
+   /* Fujitsu Frv Relocations.  */
+   BFD_RELOC_FRV_LABEL16,
+   BFD_RELOC_FRV_LABEL24,
+diff --git a/bfd/config.bfd b/bfd/config.bfd
+index 99e9bcd8..29e33e96 100644
+--- a/bfd/config.bfd
++++ b/bfd/config.bfd
+@@ -1093,6 +1093,10 @@ case "${targ}" in
+     targ_defvec=pru_elf32_vec
+     ;;
+ 
++  rasc-*-*)
++    targ_defvec=rasc_elf32_vec
++    ;;
++
+ #ifdef BFD64
+   riscvbe-*-* | riscv32be*-*-*)
+     targ_defvec=riscv_elf32_be_vec
+diff --git a/bfd/configure b/bfd/configure
+index d010a3f9..19afa82e 100755
+--- a/bfd/configure
++++ b/bfd/configure
+@@ -16240,6 +16240,7 @@ do
+     powerpc_elf64_fbsd_le_vec)	 tb="$tb $elf64_powerpc $elf"; target_size=64 ;;
+     powerpc_xcoff_vec)		 tb="$tb coff-rs6000.lo $xcoff" ;;
+     pru_elf32_vec)		 tb="$tb elf32-pru.lo elf32.lo $elf" ;;
++    rasc_elf32_vec)		 tb="$tb elf32-rasc.lo elf32.lo $elf" ;;
+     riscv_elf32_vec)		 tb="$tb $elf32_riscv $elf" ;;
+     riscv_elf64_vec)		 tb="$tb $elf64_riscv $elf"; target_size=64 ;;
+     riscv_elf32_be_vec)		 tb="$tb $elf32_riscv $elf" ;;
+diff --git a/bfd/configure.ac b/bfd/configure.ac
+index 0630973a..e7517684 100644
+--- a/bfd/configure.ac
++++ b/bfd/configure.ac
+@@ -577,6 +577,7 @@ do
+     powerpc_elf64_fbsd_le_vec)	 tb="$tb $elf64_powerpc $elf"; target_size=64 ;;
+     powerpc_xcoff_vec)		 tb="$tb coff-rs6000.lo $xcoff" ;;
+     pru_elf32_vec)		 tb="$tb elf32-pru.lo elf32.lo $elf" ;;
++    rasc_elf32_vec)		 tb="$tb elf32-rasc.lo elf32.lo $elf" ;;
+     riscv_elf32_vec)		 tb="$tb $elf32_riscv $elf" ;;
+     riscv_elf64_vec)		 tb="$tb $elf64_riscv $elf"; target_size=64 ;;
+     riscv_elf32_be_vec)		 tb="$tb $elf32_riscv $elf" ;;
+diff --git a/bfd/libbfd.h b/bfd/libbfd.h
+index 80adcef0..c48006f3 100644
+--- a/bfd/libbfd.h
++++ b/bfd/libbfd.h
+@@ -1377,6 +1377,29 @@ static const char *const bfd_reloc_code_real_names[] = { "@@uninitialized@@",
+   "BFD_RELOC_FT32_SC1",
+   "BFD_RELOC_FT32_15",
+   "BFD_RELOC_FT32_DIFF32",
++  "BFD_RELOC_RASC_IMM16_HIGH12",
++  "BFD_RELOC_RASC_IMM16_LOW3_POS5",
++  "BFD_RELOC_RASC_IMM16_LOW4_POS4",
++  "BFD_RELOC_RASC_IMM16_LOW4_POS8",
++  "BFD_RELOC_RASC_IMM16_LOW6_POS6",
++  "BFD_RELOC_RASC_IMM16BY2_LOW3_POS5",
++  "BFD_RELOC_RASC_IMM16BY2_LOW4_POS4",
++  "BFD_RELOC_RASC_IMM16BY4_LOW4_POS4",
++  "BFD_RELOC_RASC_IMM16BY4_LOW6_POS6",
++  "BFD_RELOC_RASC_PC11BY1",
++  "BFD_RELOC_RASC_PC9BY1",
++  "BFD_RELOC_RASC_PC7BY1",
++  "BFD_RELOC_RASC_PC5BY1",
++  "BFD_RELOC_RASC_PC3BY1",
++  "BFD_RELOC_RASC_PC11BY2",
++  "BFD_RELOC_RASC_PC9BY2",
++  "BFD_RELOC_RASC_PC7BY2",
++  "BFD_RELOC_RASC_PC5BY2",
++  "BFD_RELOC_RASC_PC3BY2",
++  "BFD_RELOC_RASC_LPC_24",
++  "BFD_RELOC_RASC_LPC_16",
++  "BFD_RELOC_RASC_BR_BSR_24",
++  "BFD_RELOC_RASC_BR_BSR_16",
+   "BFD_RELOC_FRV_LABEL16",
+   "BFD_RELOC_FRV_LABEL24",
+   "BFD_RELOC_FRV_LO16",
+diff --git a/bfd/po/SRC-POTFILES.in b/bfd/po/SRC-POTFILES.in
+index 5f85b8c1..b533ac2c 100644
+--- a/bfd/po/SRC-POTFILES.in
++++ b/bfd/po/SRC-POTFILES.in
+@@ -98,6 +98,7 @@ cpu-pdp11.c
+ cpu-pj.c
+ cpu-powerpc.c
+ cpu-pru.c
++cpu-rasc.c
+ cpu-riscv.c
+ cpu-riscv.h
+ cpu-rl78.c
+@@ -203,6 +204,7 @@ elf32-pj.c
+ elf32-ppc.c
+ elf32-ppc.h
+ elf32-pru.c
++elf32-rasc.c
+ elf32-rl78.c
+ elf32-rx.c
+ elf32-rx.h
+diff --git a/bfd/reloc.c b/bfd/reloc.c
+index c7c611fb..0cae659f 100644
+--- a/bfd/reloc.c
++++ b/bfd/reloc.c
+@@ -2187,6 +2187,55 @@ ENUMX
+ ENUMDOC
+   FT32 ELF relocations.
+ 
++ENUM
++  BFD_RELOC_RASC_IMM16_HIGH12
++ENUMX
++  BFD_RELOC_RASC_IMM16_LOW3_POS5
++ENUMX
++  BFD_RELOC_RASC_IMM16_LOW4_POS4
++ENUMX
++  BFD_RELOC_RASC_IMM16_LOW4_POS8
++ENUMX
++  BFD_RELOC_RASC_IMM16_LOW6_POS6
++ENUMX
++  BFD_RELOC_RASC_IMM16BY2_LOW3_POS5
++ENUMX
++  BFD_RELOC_RASC_IMM16BY2_LOW4_POS4
++ENUMX
++  BFD_RELOC_RASC_IMM16BY4_LOW4_POS4
++ENUMX
++  BFD_RELOC_RASC_IMM16BY4_LOW6_POS6
++ENUMX
++  BFD_RELOC_RASC_PC11BY1
++ENUMX
++  BFD_RELOC_RASC_PC9BY1
++ENUMX
++  BFD_RELOC_RASC_PC7BY1
++ENUMX
++  BFD_RELOC_RASC_PC5BY1
++ENUMX
++  BFD_RELOC_RASC_PC3BY1
++ENUMX
++  BFD_RELOC_RASC_PC11BY2
++ENUMX
++  BFD_RELOC_RASC_PC9BY2
++ENUMX
++  BFD_RELOC_RASC_PC7BY2
++ENUMX
++  BFD_RELOC_RASC_PC5BY2
++ENUMX
++  BFD_RELOC_RASC_PC3BY2
++ENUMX
++  BFD_RELOC_RASC_LPC_24
++ENUMX
++  BFD_RELOC_RASC_LPC_16
++ENUMX
++  BFD_RELOC_RASC_BR_BSR_24
++ENUMX
++  BFD_RELOC_RASC_BR_BSR_16
++ENUMDOC
++  Arm RASC relocations.
++
+ ENUM
+   BFD_RELOC_FRV_LABEL16
+ ENUMX
+diff --git a/bfd/targets.c b/bfd/targets.c
+index bc620fd7..d5a640f4 100644
+--- a/bfd/targets.c
++++ b/bfd/targets.c
+@@ -856,6 +856,7 @@ extern const bfd_target powerpc_elf64_fbsd_vec;
+ extern const bfd_target powerpc_elf64_fbsd_le_vec;
+ extern const bfd_target powerpc_xcoff_vec;
+ extern const bfd_target pru_elf32_vec;
++extern const bfd_target rasc_elf32_vec;
+ extern const bfd_target riscv_elf32_vec;
+ extern const bfd_target riscv_elf64_vec;
+ extern const bfd_target riscv_elf32_be_vec;
+@@ -1248,6 +1249,7 @@ static const bfd_target * const _bfd_target_vector[] =
+ 	&pru_elf32_vec,
+ 
+ #ifdef BFD64
++	&rasc_elf32_vec,
+ 	&riscv_elf32_vec,
+ 	&riscv_elf64_vec,
+ 	&riscv_elf32_be_vec,
+diff --git a/binutils/readelf.c b/binutils/readelf.c
+index c9e4da9f..df191cac 100644
+--- a/binutils/readelf.c
++++ b/binutils/readelf.c
+@@ -149,6 +149,7 @@
+ #include "elf/ppc.h"
+ #include "elf/ppc64.h"
+ #include "elf/pru.h"
++#include "elf/rasc.h"
+ #include "elf/riscv.h"
+ #include "elf/rl78.h"
+ #include "elf/rx.h"
+@@ -1324,6 +1325,7 @@ guess_is_rela (unsigned int e_machine)
+     case EM_OR1K:
+     case EM_PPC64:
+     case EM_PPC:
++    case EM_RASC:
+     case EM_TI_PRU:
+     case EM_RISCV:
+     case EM_RL78:
+@@ -2686,6 +2688,10 @@ dump_relocations (Filedata *          filedata,
+ 	  rtype = elf_pru_reloc_type (type);
+ 	  break;
+ 
++	case EM_RASC:
++	  rtype = elf_rasc_reloc_type (type);
++	  break;
++
+ 	case EM_NFP:
+ 	  if (EF_NFP_MACH (filedata->file_header.e_flags) == E_NFP_MACH_3200)
+ 	    rtype = elf_nfp3200_reloc_type (type);
+@@ -3926,6 +3932,7 @@ get_machine_name (unsigned e_machine)
+     case EM_TI_C2000:		return "Texas Instruments TMS320C2000 DSP family";
+     case EM_TI_C5500:		return "Texas Instruments TMS320C55x DSP family";
+     case EM_TI_PRU:		return "TI PRU I/O processor";
++    case EM_RASC:		return "Arm RASC microcontroller";
+       /* 160 */
+     case EM_MMDSP_PLUS:		return "STMicroelectronics 64bit VLIW Data Signal Processor";
+     case EM_CYPRESS_M8C:	return "Cypress M8C microprocessor";
+@@ -15670,6 +15677,8 @@ is_32bit_abs_reloc (Filedata * filedata, unsigned int reloc_type)
+       return reloc_type == 1; /* R_PPC_ADDR32.  */
+     case EM_TI_PRU:
+       return reloc_type == 11; /* R_PRU_BFD_RELOC_32.  */
++    case EM_RASC:
++      return reloc_type == 1; /* R_RASC_32.  */
+     case EM_RISCV:
+       return (reloc_type == 1 /* R_RISCV_32.  */
+ 	      || reloc_type == 56); /* R_RISCV_SET32.  */
+@@ -15986,6 +15995,8 @@ is_16bit_abs_reloc (Filedata * filedata, unsigned int reloc_type)
+       return reloc_type == 55; /* R_RISCV_SET16.  */
+     case EM_TI_PRU:
+       return reloc_type == 8; /* R_PRU_BFD_RELOC_16.  */
++    case EM_RASC:
++      return reloc_type == 3; /* R_RASC_16.  */
+     case EM_TI_C6000:
+       return reloc_type == 2; /* R_C6000_ABS16.  */
+     case EM_VISIUM:
+@@ -16245,6 +16256,7 @@ is_none_reloc (Filedata * filedata, unsigned int reloc_type)
+     case EM_PARISC:  /* R_PARISC_NONE.  */
+     case EM_PPC64:   /* R_PPC64_NONE.  */
+     case EM_PPC:     /* R_PPC_NONE.  */
++    case EM_RASC:    /* R_RASC_NONE.  */
+     case EM_RISCV:   /* R_RISCV_NONE.  */
+     case EM_S390:    /* R_390_NONE.  */
+     case EM_S390_OLD:
+diff --git a/config.sub b/config.sub
+index 3d35cde1..715762af 100755
+--- a/config.sub
++++ b/config.sub
+@@ -1394,6 +1394,7 @@ case $cpu-$vendor in
+ 			| powerpcspe \
+ 			| pru \
+ 			| pyramid \
++			| rasc \
+ 			| riscv \
+ 			| riscv32 \
+ 			| riscv32be \
+@@ -1856,6 +1857,10 @@ case $cpu-$vendor in
+ 		os=
+ 		obj=elf
+ 		;;
++	rasc-*)
++		os=
++		obj=elf
++		;;
+ 	*-be)
+ 		os=beos
+ 		;;
+diff --git a/configure b/configure
+index 28616946..bca66fc7 100755
+--- a/configure
++++ b/configure
+@@ -4043,6 +4043,9 @@ case "${target}" in
+   ft32-*-*)
+     noconfigdirs="$noconfigdirs target-rda gprof"
+     ;;
++  rasc-*-*)
++    noconfigdirs="$noconfigdirs gdb gdbserver sim gprof target-rda"
++    ;;
+   moxie-*-*)
+     noconfigdirs="$noconfigdirs"
+     ;;
+diff --git a/configure.ac b/configure.ac
+index cae00424..b05c9c61 100644
+--- a/configure.ac
++++ b/configure.ac
+@@ -1212,6 +1212,9 @@ case "${target}" in
+   ft32-*-*)
+     noconfigdirs="$noconfigdirs target-rda gprof"
+     ;;
++  rasc-*-*)
++    noconfigdirs="$noconfigdirs gdb gdbserver sim gprof target-rda"
++    ;;
+   moxie-*-*)
+     noconfigdirs="$noconfigdirs"
+     ;;
+diff --git a/gas/Makefile.am b/gas/Makefile.am
+index e124ddb4..370e9458 100644
+--- a/gas/Makefile.am
++++ b/gas/Makefile.am
+@@ -192,6 +192,7 @@ TARGET_CPU_CFILES = \
+ 	config/tc-pj.c \
+ 	config/tc-ppc.c \
+ 	config/tc-pru.c \
++	config/tc-rasc.c \
+ 	config/tc-riscv.c \
+ 	config/tc-rl78.c \
+ 	config/tc-rx.c \
+@@ -265,6 +266,7 @@ TARGET_CPU_HFILES = \
+ 	config/tc-pj.h \
+ 	config/tc-ppc.h \
+ 	config/tc-pru.h \
++	config/tc-rasc.h \
+ 	config/tc-riscv.h \
+ 	config/tc-rl78.h \
+ 	config/tc-rx.h \
+diff --git a/gas/Makefile.in b/gas/Makefile.in
+index 9554046b..649d659a 100644
+--- a/gas/Makefile.in
++++ b/gas/Makefile.in
+@@ -694,6 +694,7 @@ TARGET_CPU_CFILES = \
+ 	config/tc-pj.c \
+ 	config/tc-ppc.c \
+ 	config/tc-pru.c \
++	config/tc-rasc.c \
+ 	config/tc-riscv.c \
+ 	config/tc-rl78.c \
+ 	config/tc-rx.c \
+@@ -767,6 +768,7 @@ TARGET_CPU_HFILES = \
+ 	config/tc-pj.h \
+ 	config/tc-ppc.h \
+ 	config/tc-pru.h \
++	config/tc-rasc.h \
+ 	config/tc-riscv.h \
+ 	config/tc-rl78.h \
+ 	config/tc-rx.h \
+@@ -1201,6 +1203,8 @@ config/tc-ppc.$(OBJEXT): config/$(am__dirstamp) \
+ 	config/$(DEPDIR)/$(am__dirstamp)
+ config/tc-pru.$(OBJEXT): config/$(am__dirstamp) \
+ 	config/$(DEPDIR)/$(am__dirstamp)
++config/tc-rasc.$(OBJEXT): config/$(am__dirstamp) \
++	config/$(DEPDIR)/$(am__dirstamp)
+ config/tc-riscv.$(OBJEXT): config/$(am__dirstamp) \
+ 	config/$(DEPDIR)/$(am__dirstamp)
+ config/tc-rl78.$(OBJEXT): config/$(am__dirstamp) \
+@@ -1425,6 +1429,7 @@ distclean-compile:
+ @AMDEP_TRUE@@am__include@ @am__quote@config/$(DEPDIR)/tc-pj.Po@am__quote@
+ @AMDEP_TRUE@@am__include@ @am__quote@config/$(DEPDIR)/tc-ppc.Po@am__quote@
+ @AMDEP_TRUE@@am__include@ @am__quote@config/$(DEPDIR)/tc-pru.Po@am__quote@
++@AMDEP_TRUE@@am__include@ @am__quote@config/$(DEPDIR)/tc-rasc.Po@am__quote@
+ @AMDEP_TRUE@@am__include@ @am__quote@config/$(DEPDIR)/tc-riscv.Po@am__quote@
+ @AMDEP_TRUE@@am__include@ @am__quote@config/$(DEPDIR)/tc-rl78.Po@am__quote@
+ @AMDEP_TRUE@@am__include@ @am__quote@config/$(DEPDIR)/tc-rx.Po@am__quote@
+diff --git a/gas/configure.tgt b/gas/configure.tgt
+index 9e48e2ac..cf092862 100644
+--- a/gas/configure.tgt
++++ b/gas/configure.tgt
+@@ -369,6 +369,7 @@ case ${generic_target} in
+   ppc-*-kaos*)				fmt=elf ;;
+ 
+   pru-*-*)				fmt=elf ;;
++  rasc-*-*)				fmt=elf ;;
+ 
+   riscv*-*-haiku*)			fmt=elf endian=little em=haiku ;;
+   riscv*-*-*)				fmt=elf ;;
+diff --git a/include/elf/common.h b/include/elf/common.h
+index 6b99f007..5498e794 100644
+--- a/include/elf/common.h
++++ b/include/elf/common.h
+@@ -361,6 +361,9 @@
+ #define EM_TACHYUM	261	/* Tachyum */
+ #define EM_56800EF	262	/* NXP 56800EF Digital Signal Controller (DSC) */
+ 
++/* Arm RASC microcontroller (unofficial value used by the rasc-devkit).  */
++#define EM_RASC		0xFEDE
++
+ /* If it is necessary to assign new unofficial EM_* values, please pick large
+    random numbers (0x8523, 0xa7f2, etc.) to minimize the chances of collision
+    with official or non-GNU unofficial values.
+diff --git a/ld/Makefile.am b/ld/Makefile.am
+index b6244d08..a9727d45 100644
+--- a/ld/Makefile.am
++++ b/ld/Makefile.am
+@@ -264,6 +264,7 @@ ALL_EMULATION_SOURCES = \
+ 	eelf32ppcsim.c \
+ 	eelf32ppcvxworks.c \
+ 	eelf32ppcwindiss.c \
++	eelf32rasc.c \
+ 	eelf32rl78.c \
+ 	eelf32rx.c \
+ 	eelf32rx_linux.c \
+diff --git a/ld/Makefile.in b/ld/Makefile.in
+index 60f0264d..a8449621 100644
+--- a/ld/Makefile.in
++++ b/ld/Makefile.in
+@@ -779,6 +779,7 @@ ALL_EMULATION_SOURCES = \
+ 	eelf32ppcsim.c \
+ 	eelf32ppcvxworks.c \
+ 	eelf32ppcwindiss.c \
++	eelf32rasc.c \
+ 	eelf32rl78.c \
+ 	eelf32rx.c \
+ 	eelf32rx_linux.c \
+@@ -1419,6 +1420,7 @@ distclean-compile:
+ @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/eelf32ppcsim.Po@am__quote@
+ @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/eelf32ppcvxworks.Po@am__quote@
+ @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/eelf32ppcwindiss.Po@am__quote@
++@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/eelf32rasc.Po@am__quote@
+ @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/eelf32rl78.Po@am__quote@
+ @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/eelf32rx.Po@am__quote@
+ @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/eelf32rx_linux.Po@am__quote@
+diff --git a/ld/configure.tgt b/ld/configure.tgt
+index 2496bc14..8423be1e 100644
+--- a/ld/configure.tgt
++++ b/ld/configure.tgt
+@@ -759,6 +759,8 @@ powerpc-*-windiss*)	targ_emul=elf32ppcwindiss
+ 			;;
+ pru*-*-*)		targ_emul=pruelf
+ 			;;
++rasc-*-*)		targ_emul=elf32rasc
++			;;
+ riscv32be*-*-linux*)	targ_emul=elf32briscv
+ 			targ_extra_libpath="elf32briscv_ilp32f elf32briscv_ilp32 elf64briscv elf64briscv_lp64f elf64briscv_lp64 elf32lriscv elf32lriscv_ilp32f elf32lriscv_ilp32 elf64lriscv elf64lriscv_lp64f elf64lriscv_lp64"
+ 			;;
+diff --git a/opcodes/Makefile.am b/opcodes/Makefile.am
+index a0fcf4d5..4739179b 100644
+--- a/opcodes/Makefile.am
++++ b/opcodes/Makefile.am
+@@ -228,6 +228,8 @@ TARGET32_LIBOPCODES_CFILES = \
+ 	ppc-opc.c \
+ 	pru-dis.c \
+ 	pru-opc.c \
++	rasc-dis.c \
++	rasc-opc.c \
+ 	rl78-decode.c \
+ 	rl78-dis.c \
+ 	rx-decode.c \
+diff --git a/opcodes/Makefile.in b/opcodes/Makefile.in
+index c5449beb..53f03fb6 100644
+--- a/opcodes/Makefile.in
++++ b/opcodes/Makefile.in
+@@ -634,6 +634,8 @@ TARGET32_LIBOPCODES_CFILES = \
+ 	ppc-opc.c \
+ 	pru-dis.c \
+ 	pru-opc.c \
++	rasc-dis.c \
++	rasc-opc.c \
+ 	rl78-decode.c \
+ 	rl78-dis.c \
+ 	rx-decode.c \
+@@ -1015,6 +1017,8 @@ distclean-compile:
+ @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/ppc-opc.Plo@am__quote@
+ @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/pru-dis.Plo@am__quote@
+ @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/pru-opc.Plo@am__quote@
++@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/rasc-dis.Plo@am__quote@
++@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/rasc-opc.Plo@am__quote@
+ @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/riscv-dis.Plo@am__quote@
+ @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/riscv-opc.Plo@am__quote@
+ @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/rl78-decode.Plo@am__quote@
+diff --git a/opcodes/configure b/opcodes/configure
+index 2ae65d00..ccdcb7f7 100755
+--- a/opcodes/configure
++++ b/opcodes/configure
+@@ -14420,6 +14420,7 @@ if test x${all_targets} = xfalse ; then
+ 	bfd_powerpc_arch)	ta="$ta ppc-dis.lo ppc-opc.lo" ;;
+ 	bfd_powerpc_64_arch)	ta="$ta ppc-dis.lo ppc-opc.lo" ;;
+ 	bfd_pru_arch)		ta="$ta pru-dis.lo pru-opc.lo" ;;
++	bfd_rasc_arch)		ta="$ta rasc-dis.lo rasc-opc.lo" ;;
+ 	bfd_pyramid_arch)	;;
+ 	bfd_romp_arch)		;;
+ 	bfd_riscv_arch)         ta="$ta riscv-dis.lo riscv-opc.lo" ;;
+diff --git a/opcodes/configure.ac b/opcodes/configure.ac
+index c6d8972a..cdade797 100644
+--- a/opcodes/configure.ac
++++ b/opcodes/configure.ac
+@@ -317,6 +317,7 @@ if test x${all_targets} = xfalse ; then
+ 	bfd_powerpc_arch)	ta="$ta ppc-dis.lo ppc-opc.lo" ;;
+ 	bfd_powerpc_64_arch)	ta="$ta ppc-dis.lo ppc-opc.lo" ;;
+ 	bfd_pru_arch)		ta="$ta pru-dis.lo pru-opc.lo" ;;
++	bfd_rasc_arch)		ta="$ta rasc-dis.lo rasc-opc.lo" ;;
+ 	bfd_pyramid_arch)	;;
+ 	bfd_romp_arch)		;;
+ 	bfd_riscv_arch)         ta="$ta riscv-dis.lo riscv-opc.lo" ;;
+diff --git a/opcodes/disassemble.c b/opcodes/disassemble.c
+index 77d44bb0..93d28f92 100644
+--- a/opcodes/disassemble.c
++++ b/opcodes/disassemble.c
+@@ -80,6 +80,7 @@
+ #define ARCH_pj
+ #define ARCH_powerpc
+ #define ARCH_pru
++#define ARCH_rasc
+ #define ARCH_rs6000
+ #define ARCH_rl78
+ #define ARCH_rx
+@@ -380,6 +381,11 @@ disassembler (enum bfd_architecture a,
+       disassemble = print_insn_pru;
+       break;
+ #endif
++#ifdef ARCH_rasc
++    case bfd_arch_rasc:
++      disassemble = print_insn_rasc;
++      break;
++#endif
+ #ifdef ARCH_riscv
+     case bfd_arch_riscv:
+       disassemble = print_insn_riscv;
+diff --git a/opcodes/disassemble.h b/opcodes/disassemble.h
+index 2157790c..b0923912 100644
+--- a/opcodes/disassemble.h
++++ b/opcodes/disassemble.h
+@@ -50,6 +50,7 @@ extern int print_insn_i386_intel	(bfd_vma, disassemble_info *);
+ extern int print_insn_ia64		(bfd_vma, disassemble_info *);
+ extern int print_insn_ip2k		(bfd_vma, disassemble_info *);
+ extern int print_insn_iq2000		(bfd_vma, disassemble_info *);
++extern int print_insn_rasc		(bfd_vma, disassemble_info *);
+ extern int print_insn_riscv		(bfd_vma, disassemble_info *);
+ extern int print_insn_kvx	        (bfd_vma, disassemble_info *);
+ extern int print_insn_little_arm	(bfd_vma, disassemble_info *);
+diff --git a/opcodes/po/POTFILES.in b/opcodes/po/POTFILES.in
+index c8f83622..b0b7a06e 100644
+--- a/opcodes/po/POTFILES.in
++++ b/opcodes/po/POTFILES.in
+@@ -167,6 +167,10 @@ ppc-dis.c
+ ppc-opc.c
+ pru-dis.c
+ pru-opc.c
++rasc-dis.c
++rasc-dis.h
++rasc-opc.c
++rasc-opc.h
+ riscv-dis.c
+ riscv-opc.c
+ rl78-decode.c
